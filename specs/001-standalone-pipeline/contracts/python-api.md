@@ -34,6 +34,9 @@ All derive from `ExtractionError` and carry `cost_usd`.
 | `LimitReached` | The spending limit is reached | At least the limit |
 | `Cancelled` | `cancel` was set | Partial |
 
+`cancel` and the limit are checked before each request to the model and each stage, so the download of
+pages, which can take some minutes, finishes first.
+
 A Datasheet that is not valid, or that is incomplete, is a result, not an error.
 
 Any other exception is a fault of the installation or of the code, such as a browser that is not

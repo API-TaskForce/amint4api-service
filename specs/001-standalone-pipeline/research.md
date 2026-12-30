@@ -66,6 +66,8 @@ Checked on 2026-12-30 on a temporary copy of tag `v2.6.0`. Its 88 tests pass on 
 - **Decision**: a small proxy inside the process, used by the download and by the browser. It resolves
   the name, refuses any address that is not public and connects to the address it checked.
   Chromium skips proxies for `localhost` by default, so that exception is disabled.
+- **Found during the implementation**: a `robots.txt` could also name a sitemap in `file://` or `ftp://`,
+  and the download of v2.6.0 would open it. Only http and https are accepted now.
 - The proxy is on in `extract_datasheet()` and off in the commands of the experiment.
 - **Alternative**: rules in the Docker network. Useful as a second barrier, but it would not protect
   someone who uses the package alone.

@@ -66,7 +66,7 @@ changes.
   `localhost`
 - [x] T010 [P] [US1] `tests/test_api.py`: input checks, result, errors, incomplete result, working folder
   and two extractions of the same API at the same time
-- [ ] T011 [P] [US1] `tests/test_safe_network.py`: private addresses given directly, by redirect, by
+- [x] T011 [P] [US1] `tests/test_safe_network.py`: private addresses given directly, by redirect, by
   `robots.txt`, by a resource of the page and by a name that changes its address
 
 ### Implementation
@@ -80,10 +80,10 @@ changes.
   `discovery.py`, `routing.py`, `extraction.py`, `merge.py` and `generation.py`
 - [x] T017 [US1] Write `src/amint4api/api.py`: `extract_datasheet()`, its result and its errors, following
   `contracts/python-api.md`. Check the key and the model before starting
-- [ ] T018 [US1] Write `src/amint4api/safe_network.py` and use it in `crawl.py` and `snapshot.py` only when
+- [x] T018 [US1] Write `src/amint4api/safe_network.py` and use it in `crawl.py` and `snapshot.py` only when
   called from `extract_datasheet()`
-- [ ] T019 [US1] Add the command `datasheet` to `cli.py`
-- [ ] T020 [US1] In GitHub Actions, install the wheel in a clean environment outside the repository, use
+- [x] T019 [US1] Add the command `datasheet` to `cli.py`
+- [x] T020 [US1] In GitHub Actions, install the wheel in a clean environment outside the repository, use
   the real browser on a local test page and replay the synthetic case
 
 **Checkpoint**: a Datasheet from a name and a URL, with the same behaviour as v2.6.0.
@@ -96,11 +96,11 @@ changes.
 
 **Independent Test**: replay the synthetic case with a limit below its cost.
 
-- [ ] T021 [US3] `tests/test_control.py`: progress by stage, limit, cancellation, requests in progress and
+- [x] T021 [US3] `tests/test_control.py`: progress by stage, limit, cancellation, requests in progress and
   an error inside `on_progress`
-- [ ] T022 [US3] Add the limit, the cancellation and the stop signal to `control.py`, and check them before
+- [x] T022 [US3] Add the limit, the cancellation and the stop signal to `control.py`, and check them before
   each request in `llm.py` (research R3)
-- [ ] T023 [US3] Report the start and the end of each stage from `pipeline.py`, and connect everything to
+- [x] T023 [US3] Report the start and the end of each stage from `pipeline.py`, and connect everything to
   `extract_datasheet()` and to the command
 
 **Checkpoint**: the three stories work.
@@ -109,12 +109,13 @@ changes.
 
 ## Phase 5: Release
 
-- [ ] T024 Follow `quickstart.md` from start to end, without the paid step
+- [x] T024 Follow `quickstart.md` from start to end, without the paid step
 - [ ] T025 **APPROVAL** Real extraction of an API outside the experiment, from a clean installation, with
   a limit of 1 USD. Write down its cost, duration and result
 - [ ] T026 Look for the API key in every file written by T007 and T025
 - [ ] T027 Update `README.md`, `CHANGELOG.md` and `docs/architecture.md` (new decision), and set version
   `2.6.1`
+  - Written. The version is still `2.6.1.dev0`: it changes after T025
 - [ ] T028 Open the pull request in `AMINT4API`, linked to the one of the specification. Daniel reviews it
   and creates the tag `v2.6.1`
 
