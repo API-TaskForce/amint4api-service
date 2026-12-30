@@ -36,6 +36,9 @@ All derive from `ExtractionError` and carry `cost_usd`.
 
 A Datasheet that is not valid, or that is incomplete, is a result, not an error.
 
+Any other exception is a fault of the installation or of the code, such as a browser that is not
+installed or a call from an `asyncio` loop (`RuntimeError`).
+
 ## Command line
 
 ```text

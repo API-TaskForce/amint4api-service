@@ -34,12 +34,16 @@ Checked on 2026-12-30 on a temporary copy of tag `v2.6.0`. Its 88 tests pass on 
   valid and incomplete, and nothing in it says so. With an invalid key, every call fails this way.
 - **Decision**: do not change the behaviour. The result lists the failed calls and is marked
   `incomplete`. Before starting, a free request to the provider checks the key and the model.
+- A page that answers 404 or 410 is listed, but does not make the result `incomplete`: it does not
+  exist. In the recording of Geocodify, the discovery found one.
 
 ## R5. API key per extraction
 
 - **Finding**: the key is read from an environment variable, shared by the whole process.
 - **Decision**: the key is a parameter, with the variable as default. It lives only in `control` and
   is never written.
+- **Changed during the implementation**: `control` travels next to the model settings, outside the
+  recorded fields. The five modules that call the model do not change, and the tests of v2.6.0 neither.
 
 ## R6. Equivalence with v2.6.0
 

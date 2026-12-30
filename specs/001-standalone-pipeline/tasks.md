@@ -47,7 +47,7 @@ changes.
   `tests/equivalence/cases/geocodify/`, and write down its cost and date
   - Done on 2026-12-30 on Windows: 42 calls, 18 searches, 0.2466 USD, 17 pages, valid Datasheet. It
     replays on Linux without differences
-- [ ] T008 [P] [US2] Write `tests/test_package.py`: hashes of the prompts, schemas and settings of
+- [x] T008 [P] [US2] Write `tests/test_package.py`: hashes of the prompts, schemas and settings of
   v2.6.0
 
 **Checkpoint**: both cases replay on v2.6.0 without network. From here on, T006 runs after each task.
@@ -62,23 +62,23 @@ changes.
 
 ### Tests
 
-- [ ] T009 [P] [US1] `tests/test_domains.py`: the 21 APIs of the paper, shared domains, IP addresses and
+- [x] T009 [P] [US1] `tests/test_domains.py`: the 21 APIs of the paper, shared domains, IP addresses and
   `localhost`
-- [ ] T010 [P] [US1] `tests/test_api.py`: input checks, result, errors, incomplete result, working folder
+- [x] T010 [P] [US1] `tests/test_api.py`: input checks, result, errors, incomplete result, working folder
   and two extractions of the same API at the same time
 - [ ] T011 [P] [US1] `tests/test_safe_network.py`: private addresses given directly, by redirect, by
   `robots.txt`, by a resource of the page and by a name that changes its address
 
 ### Implementation
 
-- [ ] T012 [US1] Move `prompts/` and `schemas/` into `src/amint4api/`, declare them in `pyproject.toml` and
+- [x] T012 [US1] Move `prompts/` and `schemas/` into `src/amint4api/`, declare them in `pyproject.toml` and
   update the paths in `config.py`, `CLAUDE.md` and `docs/architecture.md`
-- [ ] T013 [US1] Record the base version, and Git data only from the source checkout, in `runlog.py`
-- [ ] T014 [US1] Accept a working folder in `pipeline.py`. The commands of the experiment keep theirs
-- [ ] T015 [P] [US1] Write `src/amint4api/domains.py` and add `tldextract`
-- [ ] T016 [US1] Write `src/amint4api/control.py` with the API key, and pass it to the client from
+- [x] T013 [US1] Record the base version, and Git data only from the source checkout, in `runlog.py`
+- [x] T014 [US1] Accept a working folder in `pipeline.py`. The commands of the experiment keep theirs
+- [x] T015 [P] [US1] Write `src/amint4api/domains.py` and add `tldextract`
+- [x] T016 [US1] Write `src/amint4api/control.py` with the API key, and give it to the client used by
   `discovery.py`, `routing.py`, `extraction.py`, `merge.py` and `generation.py`
-- [ ] T017 [US1] Write `src/amint4api/api.py`: `extract_datasheet()`, its result and its errors, following
+- [x] T017 [US1] Write `src/amint4api/api.py`: `extract_datasheet()`, its result and its errors, following
   `contracts/python-api.md`. Check the key and the model before starting
 - [ ] T018 [US1] Write `src/amint4api/safe_network.py` and use it in `crawl.py` and `snapshot.py` only when
   called from `extract_datasheet()`

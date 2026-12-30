@@ -64,20 +64,20 @@ specs/001-standalone-pipeline/
 ```text
 src/amint4api/
 ├── __init__.py          # CHANGED: version 2.6.1, public names
-├── api.py               # NEW: extract_datasheet(), request, result and errors
+├── api.py               # NEW: extract_datasheet(), input checks and result
+├── errors.py            # NEW: the errors of the contract
 ├── control.py           # NEW: API key, spending limit, cancellation and progress of one extraction
 ├── safe_network.py      # NEW: local proxy that refuses private addresses
 ├── domains.py           # NEW: official domain from a URL
 ├── prompts/             # MOVED from /prompts, same bytes
 ├── schemas/             # MOVED from /schemas, same bytes
-├── config.py            # CHANGED: paths inside the package
+├── config.py            # CHANGED: paths inside the package, and `control` next to the model settings
 ├── runlog.py            # CHANGED: base version; Git only from a source checkout
 ├── llm.py               # CHANGED: asks `control` before each request
 ├── pipeline.py          # CHANGED: optional working folder
 ├── crawl.py             # CHANGED: optional proxy
 ├── snapshot.py          # CHANGED: optional proxy
-├── discovery.py, routing.py, extraction.py, merge.py, generation.py
-│                        # CHANGED: one line each, pass `control` to the client
+├── discovery.py, routing.py, extraction.py, merge.py, generation.py   # unchanged
 └── cli.py               # CHANGED: new command `datasheet`
 
 constraints.txt          # NEW: exact dependency versions
