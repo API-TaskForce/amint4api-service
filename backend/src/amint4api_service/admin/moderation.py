@@ -2,16 +2,17 @@
 
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Path
+from sqlalchemy import select
 
 from ..catalogue import service
 from ..catalogue.schemas import VersionOut
 from ..db import Db
 from ..errors import ApiError, responses
 from ..models import Collection, Datasheet, Owned
-from ..schemas import Input
+from ..schemas import Input, Schema
 from ..security import Admin
 from ..visibility import get_own, get_published
 
@@ -24,6 +25,30 @@ class Moderation(Input):
 
 class ReferenceMark(Input):
     reference: bool
+
+
+class HiddenItem(Schema):
+    kind: Literal["datasheet", "collection"]
+    id: uuid.UUID
+    name: str
+    owner: str
+    hidden_at: datetime
+
+
+@router.get(
+    "/hidden",
+    operation_id="adminListHidden",
+    summary="What was hidden, the last one first",
+    responses=responses(401, 403),
+)
+def list_hidden(admin: Admin, db: Db) -> list[HiddenItem]:
+    """Only what its owner made public: the administrator does not see the rest."""
+    found = [
+        HiddenItem(kind=table.__tablename__, id=i.id, name=i.name, owner=i.owner.username, hidden_at=i.hidden_at)
+        for table in (Datasheet, Collection)
+        for i in db.scalars(select(table).where(table.hidden_at.is_not(None), table.visibility == "public"))
+    ]
+    return sorted(found, key=lambda i: i.hidden_at, reverse=True)
 
 
 def _hide(item: Owned, hidden: bool) -> None:

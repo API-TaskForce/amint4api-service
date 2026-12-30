@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: A-MINT4API Service
-  version: 0.1.0
+  version: 0.2.0
   description: 'Catalogue of API Datasheets (ACM2YAML), generated from public documentation or uploaded.
 
     A generated Datasheet is a draft: `origin` is always present and evidence comes with it.
@@ -392,6 +392,8 @@ paths:
           $ref: '#/components/responses/PaymentRequired'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/Invalid'
     get:
@@ -485,6 +487,7 @@ paths:
       - $ref: '#/components/parameters/owner'
       - $ref: '#/components/parameters/collection'
       - $ref: '#/components/parameters/origin'
+      - $ref: '#/components/parameters/order'
       - $ref: '#/components/parameters/limit'
       - $ref: '#/components/parameters/offset'
       responses:
@@ -732,6 +735,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/q'
       - $ref: '#/components/parameters/owner'
+      - $ref: '#/components/parameters/order'
       - $ref: '#/components/parameters/limit'
       - $ref: '#/components/parameters/offset'
       responses:
@@ -1182,6 +1186,25 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/Invalid'
+  /admin/hidden:
+    get:
+      operationId: adminListHidden
+      summary: What was hidden, the last one first
+      tags:
+      - Administration
+      responses:
+        '200':
+          description: What was hidden, the last one first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HiddenItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 components:
   securitySchemes:
     session:
@@ -1233,6 +1256,15 @@ components:
         - failed
         - cancelled
         - interrupted
+    order:
+      name: order
+      in: query
+      schema:
+        type: string
+        enum:
+        - updated
+        - name
+        default: updated
     limit:
       name: limit
       in: query
@@ -1389,6 +1421,7 @@ components:
       - pipelineVersion
       - model
       - registrationOpen
+      - extractionLimitUsd
       properties:
         serviceVersion:
           type: string
@@ -1398,6 +1431,8 @@ components:
           type: string
         registrationOpen:
           type: boolean
+        extractionLimitUsd:
+          type: number
     Provider:
       type: object
       required:
@@ -1598,6 +1633,7 @@ components:
       - url
       - state
       - stage
+      - activity
       - position
       - paidBy
       - costUsd
@@ -1638,6 +1674,53 @@ components:
           - merge
           - generation
           - null
+        activity:
+          oneOf:
+          - type: object
+            required:
+            - action
+            - url
+            - done
+            - total
+            - facts
+            properties:
+              action:
+                type: string
+                enum:
+                - search_plans
+                - search_limits
+                - search_endpoints
+                - explore_site
+                - read_page
+                - open_page
+                - choose_page
+                - find_prices
+                - find_quotas
+                - find_rates
+                - find_endpoints
+                - join_facts
+                - write_datasheet
+                - correct_datasheet
+              url:
+                type:
+                - string
+                - 'null'
+                description: The page it is about
+              done:
+                type: integer
+                description: Things of this part of the stage that are done
+              total:
+                type:
+                - integer
+                - 'null'
+                description: How many there are, if it is known
+              facts:
+                type:
+                - integer
+                - 'null'
+                description: Found so far. Later some are joined or discarded
+          - type: 'null'
+          description: What it is doing at this moment. Only while it runs
         position:
           type:
           - integer
@@ -1732,6 +1815,12 @@ components:
       - latestVersion
       - currency
       - planCount
+      - endpointCount
+      - conflictCount
+      - minPrice
+      - maxPrice
+      - costUsd
+      - icon
       - updatedAt
       properties:
         id:
@@ -1764,6 +1853,42 @@ components:
           - 'null'
         planCount:
           type: integer
+        endpointCount:
+          type: integer
+        conflictCount:
+          type: integer
+        minPrice:
+          type:
+          - number
+          - 'null'
+        maxPrice:
+          type:
+          - number
+          - 'null'
+        costUsd:
+          type:
+          - number
+          - 'null'
+          description: Of extracting its last version, with the search of its pages. Null if it was uploaded or is not known
+        icon:
+          type:
+          - string
+          - 'null'
+          enum:
+          - folder
+          - mail
+          - search
+          - weather
+          - map
+          - chat
+          - payment
+          - image
+          - audio
+          - code
+          - data
+          - ai
+          - null
+          description: The one of its first collection
         updatedAt:
           type: string
           format: date-time
@@ -1779,6 +1904,12 @@ components:
       - latestVersion
       - currency
       - planCount
+      - endpointCount
+      - conflictCount
+      - minPrice
+      - maxPrice
+      - costUsd
+      - icon
       - updatedAt
       - versions
       - collections
@@ -1813,6 +1944,42 @@ components:
           - 'null'
         planCount:
           type: integer
+        endpointCount:
+          type: integer
+        conflictCount:
+          type: integer
+        minPrice:
+          type:
+          - number
+          - 'null'
+        maxPrice:
+          type:
+          - number
+          - 'null'
+        costUsd:
+          type:
+          - number
+          - 'null'
+          description: Of extracting its last version, with the search of its pages. Null if it was uploaded or is not known
+        icon:
+          type:
+          - string
+          - 'null'
+          enum:
+          - folder
+          - mail
+          - search
+          - weather
+          - map
+          - chat
+          - payment
+          - image
+          - audio
+          - code
+          - data
+          - ai
+          - null
+          description: The one of its first collection
         updatedAt:
           type: string
           format: date-time
@@ -1866,6 +2033,7 @@ components:
       - valid
       - incomplete
       - datasheetDate
+      - costUsd
       - createdAt
       properties:
         number:
@@ -1885,6 +2053,11 @@ components:
           - string
           - 'null'
           format: date
+        costUsd:
+          type:
+          - number
+          - 'null'
+          description: Of extracting it, with the search of its pages. Null if it was uploaded or is not known
         createdAt:
           type: string
           format: date-time
@@ -1896,6 +2069,7 @@ components:
         - errors
         - warnings
         - conflicts
+        - evidence
         - producedBy
         properties:
           errors:
@@ -1910,6 +2084,13 @@ components:
             type: array
             items:
               $ref: '#/components/schemas/Fact'
+          evidence:
+            type: object
+            additionalProperties:
+              type: array
+              items:
+                type: string
+            description: Codes of the facts of each value, by its JSON Pointer in the Datasheet, such as `/plans/Free/price`
           producedBy:
             oneOf:
             - type: object
@@ -1984,7 +2165,9 @@ components:
       - description
       - owner
       - visibility
+      - icon
       - datasheetCount
+      - datasheetNames
       - updatedAt
       properties:
         id:
@@ -2003,9 +2186,29 @@ components:
           enum:
           - private
           - public
+        icon:
+          type: string
+          enum:
+          - folder
+          - mail
+          - search
+          - weather
+          - map
+          - chat
+          - payment
+          - image
+          - audio
+          - code
+          - data
+          - ai
         datasheetCount:
           type: integer
           description: Only the ones the caller can see
+        datasheetNames:
+          type: array
+          items:
+            type: string
+          description: The first four
         updatedAt:
           type: string
           format: date-time
@@ -2032,6 +2235,22 @@ components:
         description:
           type: string
           maxLength: 2000
+        icon:
+          type: string
+          enum:
+          - folder
+          - mail
+          - search
+          - weather
+          - map
+          - chat
+          - payment
+          - image
+          - audio
+          - code
+          - data
+          - ai
+          default: folder
         visibility:
           type: string
           enum:
@@ -2048,6 +2267,21 @@ components:
         description:
           type: string
           maxLength: 2000
+        icon:
+          type: string
+          enum:
+          - folder
+          - mail
+          - search
+          - weather
+          - map
+          - chat
+          - payment
+          - image
+          - audio
+          - code
+          - data
+          - ai
         visibility:
           type: string
           enum:
@@ -2164,6 +2398,30 @@ components:
           minLength: 10
           maxLength: 200
           writeOnly: true
+    HiddenItem:
+      type: object
+      required:
+      - kind
+      - id
+      - name
+      - owner
+      - hiddenAt
+      properties:
+        kind:
+          type: string
+          enum:
+          - datasheet
+          - collection
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        owner:
+          type: string
+        hiddenAt:
+          type: string
+          format: date-time
     ServiceSettings:
       type: object
       required:
@@ -2172,6 +2430,7 @@ components:
       - extractionLimitUsd
       - extractionMaxMinutes
       - concurrentExtractions
+      - maxDatasheetsPerUser
       - serviceKeyConfigured
       - spentUsd
       - reservedUsd
@@ -2190,6 +2449,9 @@ components:
         concurrentExtractions:
           type: integer
           minimum: 1
+        maxDatasheetsPerUser:
+          type: integer
+          minimum: 0
         serviceKeyConfigured:
           type: boolean
         spentUsd:
@@ -2213,3 +2475,6 @@ components:
         concurrentExtractions:
           type: integer
           minimum: 1
+        maxDatasheetsPerUser:
+          type: integer
+          minimum: 0

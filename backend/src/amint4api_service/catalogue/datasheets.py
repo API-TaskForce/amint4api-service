@@ -9,7 +9,7 @@ from .. import acm2yaml
 from ..db import Db
 from ..errors import ApiError, responses
 from ..models import Datasheet, User
-from ..schemas import Limit, Name, Offset, Page, Search
+from ..schemas import Limit, Name, Offset, Order, Page, Search
 from ..security import Caller, CurrentUser
 from ..visibility import get_own, get_visible
 from . import service
@@ -36,6 +36,7 @@ def list_datasheets(
     owner: str | None = None,
     collection: uuid.UUID | None = None,
     origin: Origin | None = None,
+    order: Order = "updated",
     limit: Limit = 20,
     offset: Offset = 0,
 ) -> Page[DatasheetSummary]:
@@ -50,7 +51,7 @@ def list_datasheets(
         query = query.where(service.in_visible_collection(collection, viewer))
     if origin is not None:
         query = query.where(service.has_origin(origin))
-    rows, total = service.page(db, query, Datasheet, limit, offset)
+    rows, total = service.page(db, query, Datasheet, order, limit, offset)
     return Page(items=[DatasheetSummary.model_validate(r) for r in rows], total=total)
 
 
@@ -63,6 +64,7 @@ def list_datasheets(
 )
 def upload_datasheet(data: Upload, user: CurrentUser, db: Db) -> DatasheetOut:
     """It must be valid ACM2YAML 0.3. It is private until its owner publishes it."""
+    service.check_space(db, user)
     parsed = acm2yaml.check(data.yaml)
     name = data.name or _default_name(parsed.name)
     item = service.save(db, Datasheet(owner_id=user.id, name=name, url=parsed.url))

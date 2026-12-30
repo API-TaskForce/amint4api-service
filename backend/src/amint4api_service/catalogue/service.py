@@ -8,13 +8,14 @@ import zipfile
 from datetime import UTC, datetime
 
 from fastapi import Response
-from sqlalchemy import ColumnElement, Select, and_, func, or_, select
+from sqlalchemy import ARRAY, ColumnElement, Select, String, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from .. import acm2yaml
 from ..errors import ApiError, NotFound
 from ..models import Collection, CollectionDatasheet, Datasheet, Fact, Owned, User, Version
+from ..service import current_settings
 from ..visibility import visible
 from .schemas import (
     CollectionName,
@@ -56,9 +57,10 @@ def by_username(name: str) -> ColumnElement[bool]:
     return func.lower(User.username) == name.strip().lower()
 
 
-def page(db: Session, query: Select, table: type[Owned], limit: int, offset: int) -> tuple[list, int]:
+def page(db: Session, query: Select, table: type[Owned], order: str, limit: int, offset: int) -> tuple[list, int]:
     total = db.scalar(select(func.count()).select_from(query.order_by(None).subquery()))
-    return db.execute(query.order_by(table.updated_at.desc(), table.id).limit(limit).offset(offset)).all(), total
+    first = func.lower(table.name) if order == "name" else table.updated_at.desc()
+    return db.execute(query.order_by(first, table.id).limit(limit).offset(offset)).all(), total
 
 
 def file_name(name: str) -> str:
@@ -82,6 +84,17 @@ def _latest() -> ColumnElement[bool]:
 
 def datasheets(viewer: User | None) -> Select:
     """The ones the viewer can see, as rows for `summary`. The text of the Datasheet is not read."""
+    # The icon of the first collection it was put in. The folder says nothing of an API.
+    icon = (
+        select(Collection.icon)
+        .join(CollectionDatasheet, CollectionDatasheet.collection_id == Collection.id)
+        .where(CollectionDatasheet.datasheet_id == Datasheet.id, visible(Collection, viewer))
+        .where(Collection.icon != "folder")
+        .order_by(CollectionDatasheet.added_at, Collection.id)
+        .limit(1)
+        .correlate(Datasheet)
+        .scalar_subquery()
+    )
     return (
         select(
             Datasheet.id,
@@ -93,6 +106,12 @@ def datasheets(viewer: User | None) -> Select:
             Version.number.label("latest_version"),
             Version.currency,
             Version.plan_count,
+            func.coalesce(Version.endpoint_count, 0).label("endpoint_count"),
+            func.coalesce(Version.conflict_count, 0).label("conflict_count"),
+            Version.min_price,
+            Version.max_price,
+            Version.cost_usd,
+            icon.label("icon"),
             Datasheet.updated_at,
         )
         .join(User, User.id == Datasheet.owner_id)
@@ -136,6 +155,37 @@ def datasheet(db: Session, id: uuid.UUID, viewer: User | None) -> DatasheetOut:
     )
 
 
+def numbers(parsed: acm2yaml.Parsed) -> dict:
+    """What the lists show of a version."""
+    names = ("plan_count", "endpoint_count", "conflict_count", "min_price", "max_price")
+    return {name: getattr(parsed, name) for name in names}
+
+
+def complete_old_versions(db: Session) -> None:
+    """The ones saved before the lists showed these numbers."""
+    for item in db.scalars(select(Version).where(Version.endpoint_count.is_(None))):
+        for name, value in numbers(acm2yaml.parse(item.yaml)).items():
+            setattr(item, name, value)
+
+
+def check_space(db: Session, user: User) -> None:
+    """Registration can be open, and nobody must fill the disk."""
+    limit = current_settings(db).max_datasheets_per_user
+    if db.scalar(select(func.count()).where(Datasheet.owner_id == user.id)) >= limit:
+        raise ApiError(409, "too_many_datasheets", f"An account can keep {limit} Datasheets. Delete one first.")
+
+
+def free_name(db: Session, owner_id: uuid.UUID, wanted: str) -> str:
+    """The name that is wanted, with a number if the user already has it."""
+    taken = set(db.scalars(select(func.lower(Datasheet.name)).where(Datasheet.owner_id == owner_id)))
+    name, n = wanted, 1
+    while name.lower() in taken:
+        n += 1
+        end = f" ({n})"
+        name = wanted[: 200 - len(end)] + end
+    return name
+
+
 def next_number(db: Session, item: Datasheet) -> int:
     """`item` must be locked or new, so that two versions do not take the same number."""
     return (db.scalar(select(func.max(Version.number)).where(Version.datasheet_id == item.id)) or 0) + 1
@@ -150,7 +200,7 @@ def add_uploaded_version(db: Session, item: Datasheet, text: str, parsed: acm2ya
         warnings=parsed.warnings,
         datasheet_date=parsed.date,
         currency=parsed.currency,
-        plan_count=parsed.plan_count,
+        **numbers(parsed),
     )
     db.add(version)
     db.flush()
@@ -191,6 +241,7 @@ def version_out(db: Session, item: Version) -> VersionOut:
         errors=item.errors,
         warnings=item.warnings,
         conflicts=facts(db, item, only_conflicts=True),
+        evidence=(item.evidence or acm2yaml.evidence(item.yaml)) if item.origin == "generated" else {},
         produced_by=item.produced_by,
     )
 
@@ -200,14 +251,15 @@ def version_out(db: Session, item: Version) -> VersionOut:
 
 def collections(viewer: User | None) -> Select:
     """The ones the viewer can see. The count is of the Datasheets that they can see."""
-    count = (
-        select(func.count())
+    inside = (
+        select()
         .select_from(CollectionDatasheet)
         .join(Datasheet, Datasheet.id == CollectionDatasheet.datasheet_id)
         .where(CollectionDatasheet.collection_id == Collection.id, visible(Datasheet, viewer))
         .correlate(Collection)
-        .scalar_subquery()
     )
+    count = inside.add_columns(func.count()).scalar_subquery()
+    names = inside.add_columns(Datasheet.name).order_by(func.lower(Datasheet.name)).limit(4).scalar_subquery()
     return (
         select(
             Collection.id,
@@ -215,7 +267,9 @@ def collections(viewer: User | None) -> Select:
             Collection.description,
             User.username.label("owner"),
             Collection.visibility,
+            Collection.icon,
             count.label("datasheet_count"),
+            func.array(names, type_=ARRAY(String)).label("datasheet_names"),
             Collection.updated_at,
         )
         .join(User, User.id == Collection.owner_id)

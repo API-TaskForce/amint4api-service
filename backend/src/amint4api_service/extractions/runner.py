@@ -4,12 +4,13 @@ Its input is one line of JSON with the job and the key of the provider: other pr
 and the environment of this one, but not its input. Then it listens: `cancel`, or the end of the input because
 the worker died, stops the extraction before its next request.
 
-It writes one line of JSON for each change of stage or cost, and at the end `{"end": "result"}`, with the result
-in a file, or `{"end": <code of the error>}`.
+It writes one line of JSON for each change of stage, cost or activity, and at the end `{"end": "result"}`, with the
+result in a file, or `{"end": <code of the error>}`.
 """
 
 import json
 import os
+import re
 import sys
 import threading
 from dataclasses import asdict
@@ -18,6 +19,8 @@ from pathlib import Path
 import amint4api
 from amint4api.control import Control
 
+from .activity import Activity
+
 ERRORS = {
     amint4api.NoSourcesFound: "no_sources",
     amint4api.ProviderError: "provider_error",
@@ -25,6 +28,18 @@ ERRORS = {
     amint4api.LimitReached: "limit_reached",
     amint4api.Cancelled: "cancelled",
 }
+
+
+def annotated(workdir: Path, result: amint4api.ExtractionResult) -> str | None:
+    """When the pipeline removes something from the Datasheet, it writes it again without its comments, which say the
+    facts of each value. The candidate it comes from still has them."""
+    if re.search(r"#.*\bF\d{3,}\b", result.datasheet):
+        return None
+    try:
+        chosen = json.loads((workdir / "validation.json").read_text(encoding="utf-8"))["chosen"]
+        return (workdir / f"datasheet.c{chosen}.yaml").read_text(encoding="utf-8")
+    except (OSError, ValueError, KeyError):
+        return None  # a Datasheet without links to its facts is still a Datasheet
 
 
 def main() -> None:
@@ -55,6 +70,7 @@ def main() -> None:
         send(cost=round(self.spent, 6))
 
     Control.spend = spend
+    Activity(Path(job["workdir"]), lambda now: send(activity=now)).follow()
     threading.Thread(target=listen, daemon=True).start()
     try:
         result = amint4api.extract_datasheet(
@@ -71,7 +87,8 @@ def main() -> None:
         pages = [{"url": p["url"], "reason": p["reason"]} for p in getattr(exc, "failed_pages", [])]
         send(end=ERRORS.get(type(exc), "internal"), message=str(exc), cost=exc.cost_usd, failed_pages=pages)
     else:
-        Path(job["result"]).write_text(json.dumps(asdict(result)).replace(key, "***"), encoding="utf-8")
+        found = asdict(result) | {"annotated": annotated(Path(job["workdir"]), result)}
+        Path(job["result"]).write_text(json.dumps(found).replace(key, "***"), encoding="utf-8")
         send(end="result", cost=result.cost_usd)
     messages.flush()
     os._exit(0)  # without waiting for the thread that listens

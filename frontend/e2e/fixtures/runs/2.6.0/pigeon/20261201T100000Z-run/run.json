@@ -1,0 +1,14 @@
+{
+  "pipeline_version": "2.6.0",
+  "started_utc": "2026-12-01T10:00:00+00:00",
+  "calls": [],
+  "totals": {
+    "cost_usd": 0.1,
+    "seconds": 60.0
+  },
+  "settings": {
+    "llm": {
+      "model": "claude-haiku-5-5"
+    }
+  }
+}

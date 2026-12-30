@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from samples import SMALL, named
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from amint4api_service.models import CollectionDatasheet, Datasheet, Fact, User, Version
 
@@ -60,6 +60,12 @@ def test_upload(ana):
         "latestVersion": 1,
         "currency": "USD",
         "planCount": 2,
+        "endpointCount": 2,
+        "conflictCount": 0,
+        "minPrice": 0,
+        "maxPrice": 0,
+        "costUsd": None,
+        "icon": None,
         "collections": [],
     }
     assert (version["number"], version["valid"], version["incomplete"]) == (1, True, False)
@@ -112,10 +118,12 @@ def test_versions(ana):
         "valid": True,
         "incomplete": False,
         "datasheetDate": "2026-12-01",
+        "costUsd": None,
         "createdAt": "",
         "errors": [],
         "warnings": ["unknown block `scoring`"],
         "conflicts": [],
+        "evidence": {},
         "producedBy": None,
     }
     got = ana.get(f"/datasheets/{id}").json()
@@ -337,3 +345,76 @@ def test_a_disabled_account_disappears(ana, visitor, db):
     assert names(visitor.get("/datasheets")) == []
     for path in (f"/datasheets/{id}", f"/datasheets/{id}/versions/1/yaml", "/users/ana"):
         assert visitor.get(path).status_code == 404
+
+
+# ---------------------------------------------------------------- what the web shows
+
+
+def test_the_facts_of_each_value(ana, db):
+    text = SMALL.replace("price: 0", "price: 0  # F001").replace("max: 10}", "max: 10}  # F002, F1003")
+    id = ana.post("/datasheets", json={"yaml": text}).json()["id"]
+    assert ana.get(f"/datasheets/{id}/versions/1").json()["evidence"] == {}  # an uploaded one has no facts
+    add_facts(db, id)
+    evidence = ana.get(f"/datasheets/{id}/versions/1").json()["evidence"]
+    assert evidence == {"/plans/free/price": ["F001"], "/plans/free/endpoints/~1send": ["F002", "F1003"]}
+
+
+def test_icons_and_names_of_a_collection(ana, visitor):
+    ids = [upload(ana, f"Api {i}", public=i != 1) for i in range(6)]
+    first = ana.post("/collections", json={"name": "Mail", "icon": "mail", "visibility": "public"}).json()["id"]
+    second = collect(ana, "Other", ids[0], public=True)
+    third = ana.post("/collections", json={"name": "Maps", "icon": "map", "visibility": "public"}).json()["id"]
+    ana.put(f"/collections/{third}/datasheets/{ids[2]}")
+    for i in ids:
+        ana.put(f"/collections/{first}/datasheets/{i}")
+    assert ana.post("/collections", json={"name": "x", "icon": "skull"}).status_code == 422
+    seen = {c["id"]: c for c in visitor.get("/collections").json()["items"]}
+    assert (seen[first]["icon"], seen[second]["icon"]) == ("mail", "folder")
+    assert seen[first]["datasheetNames"] == ["Api 0", "Api 2", "Api 3", "Api 4"]  # not the private one
+    icons = {d["name"]: d["icon"] for d in visitor.get("/datasheets").json()["items"]}
+    assert (icons["Api 0"], icons["Api 2"]) == ("mail", "map")  # the first one that is not a folder
+    ana.patch(f"/collections/{first}", json={"visibility": "private"})
+    assert visitor.get(f"/datasheets/{ids[3]}").json()["icon"] is None
+
+
+def test_order(ana):
+    for name in ("Beta", "alpha", "Gamma"):
+        upload(ana, name)
+        collect(ana, name)
+    for path in ("/datasheets", "/collections"):
+        assert names(ana.get(path)) == ["Gamma", "alpha", "Beta"]
+        assert names(ana.get(path, params={"order": "name"})) == ["alpha", "Beta", "Gamma"]
+
+
+def test_maximum_of_datasheets(ana, admin, db):
+    admin.patch("/admin/settings", json={"maxDatasheetsPerUser": 1})
+    id = upload(ana)
+    assert codes(ana.post("/datasheets", json={"yaml": named("Second")})) == (409, "too_many_datasheets")
+    request = {"name": "Second", "url": "https://example.com"}
+    assert codes(ana.post("/extractions", json=request)) == (409, "too_many_datasheets")
+    assert codes(ana.post("/extractions", json=request | {"datasheetId": id})) == (402, "no_provider_key")
+    assert ana.post(f"/datasheets/{id}/versions", json={"yaml": SMALL}).status_code == 201
+
+
+def test_list_of_what_is_hidden(ana, admin):
+    datasheet, private = upload(ana, public=True), upload(ana, "Private")
+    collection = collect(ana, "All", public=True)
+    admin.patch(f"/admin/datasheets/{datasheet}", json={"hidden": True})
+    admin.patch(f"/admin/collections/{collection}", json={"hidden": True})
+    hidden = admin.get("/admin/hidden").json()
+    assert [(h["kind"], h["id"], h["name"], h["owner"]) for h in hidden] == [
+        ("collection", collection, "All", "ana"),
+        ("datasheet", datasheet, "Pigeon Mail", "ana"),
+    ]
+    assert private not in str(hidden) and codes(ana.get("/admin/hidden")) == (403, "not_allowed")
+
+
+def test_versions_saved_before_the_web(ana, db):
+    from amint4api_service import cli
+
+    id = upload(ana)
+    db.execute(update(Version).values(endpoint_count=None, min_price=None, max_price=None))
+    db.commit()
+    assert ana.get(f"/datasheets/{id}").json()["endpointCount"] == 0
+    cli.migrate()
+    assert ana.get(f"/datasheets/{id}").json()["endpointCount"] == 2

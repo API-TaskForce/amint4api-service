@@ -1,5 +1,5 @@
 # Development only: the passwords are public and nothing is open outside this computer.
-#   docker compose up --build        the whole service, in http://localhost:8080/docs
+#   docker compose up --build        the whole service, in http://localhost:8080
 #   docker compose up -d db          only the database, for the tests
 
 x-service: &service
@@ -34,7 +34,9 @@ services:
 
   api:
     <<: *service
-    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      <<: *environment
+      FORWARDED_ALLOW_IPS: "*" # only the web can reach it, and it says the address of the client
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:
@@ -42,6 +44,13 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  web:
+    build: frontend
+    image: amint4api-web:dev
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
 
   worker:
     <<: *service

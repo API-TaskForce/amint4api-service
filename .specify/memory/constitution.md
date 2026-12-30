@@ -19,6 +19,9 @@ say which version produced each Datasheet.
 ### II. Specification before code
 
 - Every feature MUST have an approved specification and plan before its code is written.
+- A change of behaviour in a feature that is already approved MAY be made together with its
+  specification, in the same pull request. A new feature, or anything that affects security, private
+  data or how money is spent, still needs both approved before.
 - Every acceptance scenario MUST be covered by at least one automated test, or by a manual check
   written down in the plan when it cannot be automated.
 - When code and specification disagree, one of them MUST be corrected before merging. If the code is
@@ -92,4 +95,4 @@ Rationale: the mean F1 of v2.6.0 on the evaluation APIs is 0.64.
   clarifies the text.
 - Each plan MUST check its compliance with these principles and justify any exception.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30
+**Version**: 1.2.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30

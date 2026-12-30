@@ -1,0 +1,91 @@
+{
+  "facts": [
+    {
+      "id": "F001",
+      "kind": "quota",
+      "plan": null,
+      "endpoint": null,
+      "context": null,
+      "metric": "emails",
+      "period": null,
+      "per": null,
+      "currency": null,
+      "values": [
+        {
+          "value": 100,
+          "min": null,
+          "max": null,
+          "pages": ["S01"]
+        }
+      ],
+      "conflict": true,
+      "window_conflict": null,
+      "evidence": [
+        {
+          "page_id": "S01",
+          "url": "https://pigeon.example.com/pricing",
+          "quote": "Free: 100 emails every month",
+          "extractor": "plans"
+        }
+      ]
+    },
+    {
+      "id": "F002",
+      "kind": "quota",
+      "plan": null,
+      "endpoint": null,
+      "context": null,
+      "metric": "emails",
+      "period": null,
+      "per": null,
+      "currency": null,
+      "values": [
+        {
+          "value": 100,
+          "min": null,
+          "max": null,
+          "pages": ["S01"]
+        }
+      ],
+      "conflict": false,
+      "window_conflict": null,
+      "evidence": [
+        {
+          "page_id": "S01",
+          "url": "https://pigeon.example.com/pricing",
+          "quote": "Cloud plans, from 100 euros",
+          "extractor": "plans"
+        }
+      ]
+    },
+    {
+      "id": "F003",
+      "kind": "quota",
+      "plan": null,
+      "endpoint": null,
+      "context": null,
+      "metric": "emails",
+      "period": null,
+      "per": null,
+      "currency": null,
+      "values": [
+        {
+          "value": 100,
+          "min": null,
+          "max": null,
+          "pages": ["S01"]
+        }
+      ],
+      "conflict": false,
+      "window_conflict": null,
+      "evidence": [
+        {
+          "page_id": "S01",
+          "url": "https://pigeon.example.com/pricing",
+          "quote": "5 requests per second",
+          "extractor": "plans"
+        }
+      ]
+    }
+  ]
+}

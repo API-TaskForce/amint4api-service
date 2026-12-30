@@ -39,6 +39,7 @@ def one_line(value: str) -> str:
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), AfterValidator(one_line)]
 Visibility = Literal["private", "public"]
+Order = Literal["updated", "name"]
 Search = Annotated[str | None, Query(max_length=200, description="Part of a name, without accents or capitals")]
 Limit = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0)]

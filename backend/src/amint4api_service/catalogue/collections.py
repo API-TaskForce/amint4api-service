@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from ..db import Db
 from ..errors import NotFound, responses
 from ..models import Collection, CollectionDatasheet, Datasheet, User
-from ..schemas import Limit, Offset, Page, Search
+from ..schemas import Limit, Offset, Order, Page, Search
 from ..security import Caller, CurrentUser
 from ..visibility import get_own, get_visible
 from . import service
@@ -20,7 +20,13 @@ router = APIRouter(prefix="/collections", tags=["Collections"])
 
 @router.get("", operation_id="listCollections", summary="Explore and search collections", responses=responses(401, 422))
 def list_collections(
-    viewer: Caller, db: Db, q: Search = None, owner: str | None = None, limit: Limit = 20, offset: Offset = 0
+    viewer: Caller,
+    db: Db,
+    q: Search = None,
+    owner: str | None = None,
+    order: Order = "updated",
+    limit: Limit = 20,
+    offset: Offset = 0,
 ) -> Page[CollectionSummary]:
     """Only what the caller can see: what is public, and what is theirs."""
     query = service.collections(viewer)
@@ -28,7 +34,7 @@ def list_collections(
         query = query.where(service.matches(q.strip(), Collection.name, User.username))
     if owner is not None:
         query = query.where(service.by_username(owner))
-    rows, total = service.page(db, query, Collection, limit, offset)
+    rows, total = service.page(db, query, Collection, order, limit, offset)
     return Page(items=[CollectionSummary.model_validate(r) for r in rows], total=total)
 
 
@@ -41,7 +47,11 @@ def list_collections(
 )
 def create_collection(data: CollectionInput, user: CurrentUser, db: Db) -> CollectionOut:
     item = Collection(
-        owner_id=user.id, name=data.name, description=data.description or None, visibility=data.visibility
+        owner_id=user.id,
+        name=data.name,
+        description=data.description or None,
+        icon=data.icon,
+        visibility=data.visibility,
     )
     return service.collection(db, service.save(db, item).id, user)
 

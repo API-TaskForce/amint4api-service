@@ -29,6 +29,7 @@ class Info(Schema):
     pipeline_version: str
     model: str
     registration_open: bool
+    extraction_limit_usd: float
 
 
 class ServiceSettingsOut(Schema):
@@ -37,6 +38,7 @@ class ServiceSettingsOut(Schema):
     extraction_limit_usd: float
     extraction_max_minutes: int
     concurrent_extractions: int
+    max_datasheets_per_user: int
     service_key_configured: bool
     spent_usd: float
     reserved_usd: float
@@ -48,6 +50,7 @@ class ServiceSettingsUpdate(Input):
     extraction_limit_usd: Annotated[Usd, Field(gt=0)] = None
     extraction_max_minutes: Annotated[int, Field(ge=1, le=1440)] = None
     concurrent_extractions: Annotated[int, Field(ge=1, le=20)] = None
+    max_datasheets_per_user: Annotated[int, Field(ge=0, le=100_000)] = None
 
 
 def current_settings(db: Session, lock: bool = False) -> ServiceSettings:
@@ -72,9 +75,11 @@ def get_health(response: Response) -> Health:
 
 @router.get("/info", operation_id="getInfo", summary="Versions, and whether registration is open")
 def get_info(db: Db) -> Info:
+    settings = current_settings(db)
     return Info(
         service_version=__version__,
         pipeline_version=version("amint4api"),
         model=MODEL,
-        registration_open=current_settings(db).registration_open,
+        registration_open=settings.registration_open,
+        extraction_limit_usd=float(settings.extraction_limit_usd),
     )

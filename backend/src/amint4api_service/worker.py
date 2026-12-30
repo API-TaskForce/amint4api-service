@@ -52,6 +52,7 @@ class Job:
     reader: threading.Thread | None = None
     stage: str | None = None
     cost: float = 0.0
+    activity: dict | None = None
     end: dict | None = None
     stopping: str | None = None  # cancelled, timeout or shutdown
     kill_at: float = float("inf")
@@ -68,7 +69,9 @@ class Job:
     def update(self) -> None:
         while not self.messages.empty():
             message = self.messages.get()
-            self.stage = message.get("stage", self.stage)
+            if message.get("stage", self.stage) != self.stage:
+                self.stage, self.activity = message["stage"], None
+            self.activity = message.get("activity", self.activity)
             self.cost = max(self.cost, message.get("cost", 0.0))
             if "end" in message:
                 self.end = message
@@ -198,13 +201,18 @@ class Worker:
         with new_session() as db:
             row = select(Extraction.cancel_requested_at).where(Extraction.id == job.id, Extraction.state == "running")
             found = db.execute(row).one_or_none()
-            if found and (job.written != (job.stage, job.cost) or now - job.written_at > HEARTBEAT):
-                values = {"stage": job.stage, "cost_usd": Decimal(str(job.cost)), "heartbeat_at": datetime.now(UTC)}
+            if found and (job.written != (job.stage, job.cost, job.activity) or now - job.written_at > HEARTBEAT):
+                values = {
+                    "stage": job.stage,
+                    "activity": store.clean(job.activity),
+                    "cost_usd": Decimal(str(job.cost)),
+                    "heartbeat_at": datetime.now(UTC),
+                }
                 db.execute(
                     update(Extraction).where(Extraction.id == job.id, Extraction.state == "running").values(**values)
                 )
                 db.commit()
-                job.written, job.written_at = (job.stage, job.cost), now
+                job.written, job.written_at = (job.stage, job.cost, job.activity), now
         if found is None:  # its account was deleted
             job.kill()
         elif found.cancel_requested_at:

@@ -272,6 +272,7 @@ def test_settings(admin):
         "extractionLimitUsd": 1.5,
         "extractionMaxMinutes": 45,
         "concurrentExtractions": 1,
+        "maxDatasheetsPerUser": 200,
         "serviceKeyConfigured": False,
         "spentUsd": 0,
         "reservedUsd": 0,

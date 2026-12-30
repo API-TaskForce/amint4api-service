@@ -1,0 +1,15 @@
+{
+  "files": {
+    "includes": ["**", "!src/api/schema.d.ts", "!dist", "!test-results", "!playwright-report", "!**/*.svg"]
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "style": { "noNonNullAssertion": "off" },
+      "suspicious": { "noArrayIndexKey": "off" },
+      "a11y": { "noNoninteractiveTabindex": "off" }
+    }
+  }
+}

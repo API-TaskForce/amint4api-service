@@ -1,0 +1,54 @@
+associated_saas: Pigeon Mail
+type: api_first
+url: https://pigeon.example.com/pricing
+syntax_version: 0.3
+date: 2026-12-01
+currency: EUR
+consumption_units: [emails, requests]
+capacity:
+  quota_emails_free: { value: 100, unit: emails, period: { value: 1, unit: MONTH } } # F001
+  quota_emails_cloud: { value: 5000, unit: emails, period: { value: 1, unit: MONTH } } # F002
+max_power:
+  rate_send: { value: 5, unit: requests, period: { value: 1, unit: SECOND } } # F003
+plans:
+  free:
+    price: 0 # F001
+    period: { value: 1, unit: MONTH }
+    quota: quota_emails_free
+    endpoints:
+      /send: {
+          rate: rate_send,
+          workload: { unit: emails, min: 1, max: 50, description: "one per recipient (F003)" },
+        } # F003
+  cloud_1m:
+    price: 100 # F002
+    period: { value: 1, unit: MONTH }
+    quota: quota_emails_cloud
+  cloud_2m:
+    price: 200 # F002
+    period: { value: 1, unit: MONTH }
+    quota: quota_emails_cloud
+  cloud_3m:
+    price: 300 # F002
+    period: { value: 1, unit: MONTH }
+    quota: quota_emails_cloud
+  cloud_4m:
+    price: 400 # F002
+    period: { value: 1, unit: MONTH }
+    quota: quota_emails_cloud
+  cloud_5m:
+    price: 500 # F002
+    period: { value: 1, unit: MONTH }
+    quota: quota_emails_cloud
+  cloud_6m:
+    price: 600 # F002
+    period: { value: 1, unit: MONTH }
+    quota: quota_emails_cloud
+conflicts:
+  - field: Free emails
+    values:
+      - { value: 100, facts: [F001] }
+      - { value: 120, facts: [F001] }
+extensions:
+  support:
+    - { item: Answers in one day, facts: [F003] }

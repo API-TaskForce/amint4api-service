@@ -17,10 +17,11 @@ def test_health(visitor, monkeypatch):
 
 def test_info(visitor):
     assert visitor.get("/info").json() == {
-        "serviceVersion": "0.1.0",
+        "serviceVersion": "0.2.0",
         "pipelineVersion": "2.6.1",
         "model": "claude-haiku-5-5",
         "registrationOpen": True,
+        "extractionLimitUsd": 1.5,
     }
 
 

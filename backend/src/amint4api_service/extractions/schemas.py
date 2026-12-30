@@ -32,12 +32,36 @@ class Failure(Schema):
     reason: str
 
 
+class ActivityOut(Schema):
+    action: Literal[
+        "search_plans",
+        "search_limits",
+        "search_endpoints",
+        "explore_site",
+        "read_page",
+        "open_page",
+        "choose_page",
+        "find_prices",
+        "find_quotas",
+        "find_rates",
+        "find_endpoints",
+        "join_facts",
+        "write_datasheet",
+        "correct_datasheet",
+    ]
+    url: str | None
+    done: int
+    total: int | None
+    facts: int | None
+
+
 class ExtractionOut(Schema):
     id: uuid.UUID
     name: str
     url: str
     state: State
     stage: Stage | None
+    activity: ActivityOut | None
     position: int | None
     paid_by: PayWith
     cost_usd: float

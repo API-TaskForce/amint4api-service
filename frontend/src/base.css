@@ -1,0 +1,108 @@
+/* What every page has, and the shapes with a name. */
+/* A link has the colour of its text. With this selector it also wins against extensions that paint every `a`. */
+:any-link {
+  color: inherit;
+}
+html {
+  scroll-padding-top: 5.5rem;
+}
+body {
+  @apply bg-page text-ink font-sans text-base leading-normal antialiased;
+  overflow-x: clip;
+}
+h1,
+h2 {
+  @apply font-serif font-normal leading-[1.05] tracking-[-0.01em];
+}
+h1 {
+  font-size: clamp(2.6rem, 6vw, 4rem);
+}
+h2 {
+  @apply text-[2.1rem];
+}
+button:not(:disabled),
+select,
+summary {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--c-mint);
+  outline-offset: 3px;
+}
+dialog {
+  margin: auto;
+}
+::placeholder {
+  color: var(--c-soft);
+  opacity: 1;
+}
+
+.wrap {
+  padding-inline: max(1.125rem, calc((100vw - 75rem) / 2));
+}
+.btn {
+  @apply bg-card border-line text-ink hover:border-mint inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4.5 text-[0.95rem] font-medium no-underline transition;
+}
+.btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+.btn:disabled {
+  @apply opacity-60;
+}
+.btn-go {
+  @apply bg-go border-go text-ongo;
+}
+.btn-bad {
+  @apply text-bad;
+}
+.card {
+  @apply bg-card border-line rounded-[20px] border;
+}
+.card-link {
+  @apply hover:border-mint hover:shadow-lift text-ink no-underline transition duration-200 hover:-translate-y-1;
+}
+.chip {
+  @apply bg-chip inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.82rem] whitespace-nowrap;
+}
+.field {
+  @apply bg-page border-line min-h-12 w-full rounded-[14px] border px-4;
+}
+.link {
+  @apply text-mint underline underline-offset-3;
+}
+.soft {
+  @apply text-soft text-sm;
+}
+.grid-cards {
+  @apply grid gap-4.5;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+}
+.grid-wide {
+  @apply grid gap-4.5;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+}
+/* A light goes through the text while something is being done. */
+.working {
+  color: transparent;
+  background: linear-gradient(90deg, var(--c-soft) 40%, var(--c-mint) 50%, var(--c-soft) 60%) 0 0 / 250% 100%;
+  background-clip: text;
+  animation: working 2.4s linear infinite;
+}
+@keyframes working {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+/* A value that leads to its evidence. */
+.value {
+  @apply rounded-md text-start underline decoration-dotted underline-offset-4 transition;
+  text-decoration-color: color-mix(in srgb, var(--c-mint) 60%, transparent);
+}
+.value:hover,
+.value[aria-expanded="true"] {
+  background: var(--c-mark);
+  box-shadow: 0 0 0 4px var(--c-mark);
+}

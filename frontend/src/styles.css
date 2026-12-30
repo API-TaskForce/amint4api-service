@@ -1,0 +1,72 @@
+/* Without layers on purpose. What is in a layer loses against any style of outside, such as the one that a browser extension
+   puts in every page, and then the links lose their colour. So the order is: Tailwind, base.css and the utilities. */
+@import "tailwindcss/theme.css";
+@import "tailwindcss/preflight.css";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@import "./base.css";
+@import "tailwindcss/utilities.css";
+
+/* The colours and the letters. The shapes are in base.css. The pages only use these names. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light dark;
+  --c-page: light-dark(#fbfdfc, #0b1512);
+  --c-card: light-dark(#ffffff, #12201c);
+  --c-ink: light-dark(#11211c, #e8f3ee);
+  --c-soft: light-dark(#566761, #9db3ab);
+  --c-line: light-dark(#dbe6e1, #263a33);
+  --c-mint: light-dark(#08775a, #6fe6ba);
+  --c-pale: light-dark(#e6f9f0, #17332a);
+  --c-chip: light-dark(#f0f5f3, #1b2e28);
+  --c-go: light-dark(#0b6b52, #7ff0c5);
+  --c-ongo: light-dark(#ffffff, #07211a);
+  --c-mark: light-dark(#c9f7e0, #1f5d49);
+  --c-warn: light-dark(#8a4300, #ffc48a);
+  --c-warnbg: light-dark(#fff3e2, #33241a);
+  --c-bad: light-dark(#b3261e, #ffb4ab);
+  --c-badbg: light-dark(#fdeceb, #3a1f1d);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-page: var(--c-page);
+  --color-card: var(--c-card);
+  --color-ink: var(--c-ink);
+  --color-soft: var(--c-soft);
+  --color-line: var(--c-line);
+  --color-mint: var(--c-mint);
+  --color-pale: var(--c-pale);
+  --color-chip: var(--c-chip);
+  --color-go: var(--c-go);
+  --color-ongo: var(--c-ongo);
+  --color-mark: var(--c-mark);
+  --color-warn: var(--c-warn);
+  --color-warnbg: var(--c-warnbg);
+  --color-bad: var(--c-bad);
+  --color-badbg: var(--c-badbg);
+  --font-sans: "Inter Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --shadow-lift: 0 1px 2px rgb(11 42 32 / 0.06), 0 10px 30px rgb(11 42 32 / 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* biome-ignore-start lint/complexity/noImportantStyles: it is the choice of the person */
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* biome-ignore-end lint/complexity/noImportantStyles: it is the choice of the person */
+}

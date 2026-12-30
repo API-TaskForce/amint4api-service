@@ -19,7 +19,7 @@ SPHERE was visited on 2026-12-30, as a visitor and with Daniel's account, and pa
 | Card with owner, collection, name and main numbers | Same, with the origin of the Datasheet |
 | Page of a pricing: path, version, main numbers and tabs | Same |
 | Collection with its numbers, download and permanent link | Same |
-| Table with one coloured column per plan. The fifth plan is cut, and the headers are lost when scrolling | One row per plan |
+| Table with one coloured column per plan. The fifth plan is cut, and the headers are lost when scrolling | One card per plan, and the endpoints below |
 | Currency after the number, invented plurals (`99.9 %s`) and rewritten names (`Saml`) | The text of the Datasheet is not changed |
 | "Show details" makes the table narrower, to show the YAML at its side | The YAML has its own tab |
 | Profile with its numbers, and tabs for pricings and collections with their own search | Same |
@@ -28,7 +28,7 @@ SPHERE was visited on 2026-12-30, as a visitor and with Daniel's account, and pa
 | Low contrast in some links of the footer and buttons | WCAG 2.2 AA |
 
 The 86 Datasheets of the experiment have between 1 and 63 plans and up to 86 endpoints. Columns per plan cannot
-show them. In 47 of the 86, all the plans have the same endpoints, so repeating them in each plan hides what changes.
+show them, because they are cut. In 47 of the 86, all the plans have the same endpoints, so repeating them in each plan hides what changes.
 
 SPHERE has its own "Datasheet", in beta: a Markdown document that a person writes for a pricing of an API product. It is not
 ACM2YAML, and it has no plans, evidence or validation. The two can live together, but the name is the same: the web says
@@ -60,7 +60,7 @@ can check where each value comes from.
 6. **Given** a part of the Datasheet that the web does not know how to draw, **When** it is opened, **Then** it is shown as
    it is written, and never left out.
 7. **Given** five or more plans with the same name except for a number (`Cloud 1M` to `Cloud 54M`), **When** they are shown,
-   **Then** they are one row that says how many there are and opens, with none left out.
+   **Then** they are one card with a slider that goes through all of them.
 8. **Given** 63 plans or 86 endpoints, **When** they are shown, **Then** the page can still be used, also on a phone.
 9. **Given** a Datasheet, **When** the person wants its text, **Then** they can see, copy and download the exact YAML of each
    version.
@@ -100,6 +100,8 @@ A user asks for a Datasheet and follows it to the end.
 3. **Given** a completed one, **When** it ends, **Then** there is a link to its Datasheet.
 4. **Given** a failed one, **When** it ends, **Then** the reason is explained, with its cost and what the user can do.
 5. **Given** a user without a key, **When** they want to extract, **Then** they are taken to where it is added.
+6. **Given** a visitor in the first page, **When** they paste a pricing page and continue, **Then** they reach the form with
+   the name and the address filled in, after logging in if it is needed, and nothing is spent until they start it.
 
 ---
 
@@ -159,6 +161,11 @@ A user manages their account and keys, and the administrator the service.
 - **FR-010**: The API MUST limit how many Datasheets an account can keep, with the limit set by the administrator.
 - **FR-011**: The web MUST NOT load anything from other servers, so that it also works in the image for the reviewers without
   a connection.
+- **FR-012**: The navigation MUST stay visible while the page moves, and lead to extracting also without an account.
+- **FR-013**: Extractions and extracted Datasheets MUST show what they cost. The cost of a Datasheet includes the search of its
+  pages. A cost that is not known is not shown, and never as zero.
+- **FR-014**: An extraction in progress MUST say what it is doing at that moment (the page, what it looks for, and what it has
+  found) and for how long. What it says comes from the pipeline: nothing is invented to fill the time.
 
 ### Key Entities
 
