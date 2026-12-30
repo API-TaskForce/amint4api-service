@@ -1,0 +1,69 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "amint4api-service"
+version = "0.1.0"
+description = "Catalogue of API Datasheets (ACM2YAML), generated with A-MINT4API or uploaded"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "alembic>=1.20",
+  "amint4api",
+  "argon2-cffi>=25.1",
+  "cryptography>=46",
+  "fastapi>=0.170",
+  "psycopg[binary]>=3.3",
+  "pydantic[email]>=2.14",
+  "pydantic-settings>=2.16",
+  "pyyaml>=6.0",
+  "sqlalchemy>=2.1",
+  "uvicorn>=0.58",
+]
+
+[project.scripts]
+amint4api-service = "amint4api_service.cli:main"
+
+[dependency-groups]
+dev = ["httpx>=0.29", "pytest>=9.2", "ruff>=0.17"]
+
+[tool.uv]
+# The versions the pipeline 2.6.1 was tested with (its constraints.txt). A newer HTML cleaner or client
+# could change what the model reads.
+constraint-dependencies = [
+  "anthropic==2.18.0",
+  "beautifulsoup4==4.15.0",
+  "jsonschema==4.26.0",
+  "markdownify==1.2.4",
+  "playwright==1.66.0",
+  "python-dotenv==1.2.4",
+  "pyyaml==6.0.4",
+  "soupsieve==4.1.4",
+  "tldextract==5.4.0",
+]
+
+[tool.uv.sources]
+# The pipeline is a fixed version. Its hash is in uv.lock (constitution, I).
+amint4api = { url = "https://github.com/API-TaskForce/AMINT4API/releases/download/v2.6.1/amint4api-2.6.1-py3-none-any.whl" }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/amint4api_service"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+pythonpath = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S", "RUF"]
+ignore = ["RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path"]

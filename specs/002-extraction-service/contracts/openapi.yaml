@@ -1,0 +1,2215 @@
+openapi: 3.1.0
+info:
+  title: A-MINT4API Service
+  version: 0.1.0
+  description: 'Catalogue of API Datasheets (ACM2YAML), generated from public documentation or uploaded.
+
+    A generated Datasheet is a draft: `origin` is always present and evidence comes with it.
+
+    '
+servers:
+- url: /api/v1
+security:
+- session: []
+- accessKey: []
+tags:
+- name: Service
+- name: Accounts
+- name: Settings
+- name: Extractions
+- name: Datasheets
+- name: Collections
+- name: Profiles
+- name: Administration
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: State of the service
+      tags:
+      - Service
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      responses:
+        '200':
+          description: State of the service
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                    - degraded
+        '503':
+          description: The database does not answer
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                    - degraded
+  /info:
+    get:
+      operationId: getInfo
+      summary: Versions, and whether registration is open
+      tags:
+      - Service
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      responses:
+        '200':
+          description: Versions, and whether registration is open
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Info'
+  /providers:
+    get:
+      operationId: listProviders
+      summary: Model providers. The ones not available are coming soon
+      tags:
+      - Service
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      responses:
+        '200':
+          description: Model providers. The ones not available are coming soon
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Provider'
+  /auth/register:
+    post:
+      operationId: register
+      summary: Create an account and log in
+      tags:
+      - Accounts
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registration'
+      responses:
+        '201':
+          description: Create an account and log in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/login:
+    post:
+      operationId: login
+      summary: Log in. The session goes in a cookie
+      tags:
+      - Accounts
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          description: Log in. The session goes in a cookie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooMany'
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Log out
+      tags:
+      - Accounts
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /me:
+    get:
+      operationId: getMe
+      summary: The account in use
+      tags:
+      - Settings
+      responses:
+        '200':
+          description: The account in use
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      operationId: updateMe
+      summary: Change the email or the password
+      tags:
+      - Settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeUpdate'
+      responses:
+        '200':
+          description: Change the email or the password
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    delete:
+      operationId: deleteMe
+      summary: Delete the account and its content
+      tags:
+      - Settings
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /me/provider-keys:
+    get:
+      operationId: listProviderKeys
+      summary: Keys of the model providers, without the key
+      tags:
+      - Settings
+      responses:
+        '200':
+          description: Keys of the model providers, without the key
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProviderKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/provider-keys/{provider}:
+    put:
+      operationId: saveProviderKey
+      summary: Check and save a key, or replace it
+      tags:
+      - Settings
+      parameters:
+      - $ref: '#/components/parameters/provider'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - key
+              properties:
+                key:
+                  type: string
+                  writeOnly: true
+      responses:
+        '200':
+          description: Check and save a key, or replace it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      operationId: deleteProviderKey
+      summary: Delete a key
+      tags:
+      - Settings
+      parameters:
+      - $ref: '#/components/parameters/provider'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /me/access-keys:
+    get:
+      operationId: listAccessKeys
+      summary: Access keys for client services
+      tags:
+      - Settings
+      responses:
+        '200':
+          description: Access keys for client services
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccessKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createAccessKey
+      summary: Create an access key. It is shown only now
+      tags:
+      - Settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+      responses:
+        '201':
+          description: Create an access key. It is shown only now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewAccessKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /me/access-keys/{accessKeyId}:
+    delete:
+      operationId: revokeAccessKey
+      summary: Revoke an access key
+      tags:
+      - Settings
+      parameters:
+      - $ref: '#/components/parameters/accessKeyId'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /extractions:
+    post:
+      operationId: createExtraction
+      summary: Ask for the Datasheet of an API
+      tags:
+      - Extractions
+      description: If the same extraction is already waiting or running, it is returned instead of a new one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtractionRequest'
+      responses:
+        '202':
+          description: Ask for the Datasheet of an API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extraction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/PaymentRequired'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    get:
+      operationId: listExtractions
+      summary: Extractions of the account, the newest first
+      tags:
+      - Extractions
+      parameters:
+      - $ref: '#/components/parameters/state'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Extractions of the account, the newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Extraction'
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /extractions/{extractionId}:
+    get:
+      operationId: getExtraction
+      summary: State, stage and cost
+      tags:
+      - Extractions
+      parameters:
+      - $ref: '#/components/parameters/extractionId'
+      responses:
+        '200':
+          description: State, stage and cost
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extraction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /extractions/{extractionId}/cancel:
+    post:
+      operationId: cancelExtraction
+      summary: Cancel it. Requests in progress are paid
+      tags:
+      - Extractions
+      parameters:
+      - $ref: '#/components/parameters/extractionId'
+      responses:
+        '202':
+          description: Cancel it. Requests in progress are paid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Extraction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /datasheets:
+    get:
+      operationId: listDatasheets
+      summary: Explore and search Datasheets
+      tags:
+      - Datasheets
+      description: 'Only what the caller can see: what is public, and what is theirs. `owner` with the own user name gives the own ones,
+        private included.'
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/owner'
+      - $ref: '#/components/parameters/collection'
+      - $ref: '#/components/parameters/origin'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Explore and search Datasheets
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DatasheetSummary'
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    post:
+      operationId: uploadDatasheet
+      summary: Upload a Datasheet
+      tags:
+      - Datasheets
+      description: It must be valid ACM2YAML 0.3. It is private until its owner publishes it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Upload'
+      responses:
+        '201':
+          description: Upload a Datasheet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Datasheet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /datasheets/{datasheetId}:
+    get:
+      operationId: getDatasheet
+      summary: A Datasheet and its versions
+      tags:
+      - Datasheets
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      responses:
+        '200':
+          description: A Datasheet and its versions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Datasheet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    patch:
+      operationId: updateDatasheet
+      summary: Rename, publish or make private
+      tags:
+      - Datasheets
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatasheetUpdate'
+      responses:
+        '200':
+          description: Rename, publish or make private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Datasheet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    delete:
+      operationId: deleteDatasheet
+      summary: Delete it with its versions
+      tags:
+      - Datasheets
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /datasheets/{datasheetId}/versions:
+    post:
+      operationId: uploadVersion
+      summary: Upload a new version
+      tags:
+      - Datasheets
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - yaml
+              properties:
+                yaml:
+                  type: string
+      responses:
+        '201':
+          description: Upload a new version
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/TooLarge'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /datasheets/{datasheetId}/versions/{number}:
+    get:
+      operationId: getVersion
+      summary: A version, with its conflicts
+      tags:
+      - Datasheets
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      - $ref: '#/components/parameters/number'
+      responses:
+        '200':
+          description: A version, with its conflicts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /datasheets/{datasheetId}/versions/{number}/yaml:
+    get:
+      operationId: downloadVersion
+      summary: The ACM2YAML text, as it was generated or uploaded
+      tags:
+      - Datasheets
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      - $ref: '#/components/parameters/number'
+      responses:
+        '200':
+          description: The ACM2YAML text, as it was generated or uploaded
+          content:
+            application/yaml:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /datasheets/{datasheetId}/versions/{number}/facts:
+    get:
+      operationId: listFacts
+      summary: Facts with the page and quote of each one
+      tags:
+      - Datasheets
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      - $ref: '#/components/parameters/number'
+      responses:
+        '200':
+          description: Facts with the page and quote of each one
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Fact'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /collections:
+    get:
+      operationId: listCollections
+      summary: Explore and search collections
+      tags:
+      - Collections
+      description: 'Only what the caller can see: what is public, and what is theirs.'
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/owner'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Explore and search collections
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CollectionSummary'
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    post:
+      operationId: createCollection
+      summary: Create a collection
+      tags:
+      - Collections
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionInput'
+      responses:
+        '201':
+          description: Create a collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /collections/{collectionId}:
+    get:
+      operationId: getCollection
+      summary: A collection and its Datasheets
+      tags:
+      - Collections
+      description: Others see only the public Datasheets in it, and nothing says that there are more.
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/collectionId'
+      responses:
+        '200':
+          description: A collection and its Datasheets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    patch:
+      operationId: updateCollection
+      summary: Rename, describe, publish or make private
+      tags:
+      - Collections
+      parameters:
+      - $ref: '#/components/parameters/collectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionUpdate'
+      responses:
+        '200':
+          description: Rename, describe, publish or make private
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    delete:
+      operationId: deleteCollection
+      summary: Delete it. Its Datasheets stay
+      tags:
+      - Collections
+      parameters:
+      - $ref: '#/components/parameters/collectionId'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /collections/{collectionId}/datasheets/{datasheetId}:
+    put:
+      operationId: addToCollection
+      summary: Add an own Datasheet
+      tags:
+      - Collections
+      parameters:
+      - $ref: '#/components/parameters/collectionId'
+      - $ref: '#/components/parameters/datasheetId'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    delete:
+      operationId: removeFromCollection
+      summary: Take a Datasheet out. It is not deleted
+      tags:
+      - Collections
+      parameters:
+      - $ref: '#/components/parameters/collectionId'
+      - $ref: '#/components/parameters/datasheetId'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /collections/{collectionId}/download:
+    get:
+      operationId: downloadCollection
+      summary: The last version of its Datasheets, in a ZIP
+      tags:
+      - Collections
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/collectionId'
+      responses:
+        '200':
+          description: The last version of its Datasheets, in a ZIP
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /users/{username}:
+    get:
+      operationId: getProfile
+      summary: Public profile
+      tags:
+      - Profiles
+      description: Its Datasheets and collections are in their lists, with `owner`.
+      security:
+      - {}
+      - session: []
+      - accessKey: []
+      parameters:
+      - $ref: '#/components/parameters/username'
+      responses:
+        '200':
+          description: Public profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      summary: Accounts, with their budget and spending
+      tags:
+      - Administration
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/offset'
+      responses:
+        '200':
+          description: Accounts, with their budget and spending
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - total
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AdminUser'
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    post:
+      operationId: adminCreateUser
+      summary: Create an account
+      tags:
+      - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserInput'
+      responses:
+        '201':
+          description: Create an account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /admin/users/{userId}:
+    patch:
+      operationId: adminUpdateUser
+      summary: Sponsor, disable or reset the password of an account
+      tags:
+      - Administration
+      parameters:
+      - $ref: '#/components/parameters/userId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminUserUpdate'
+      responses:
+        '200':
+          description: Sponsor, disable or reset the password of an account
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+    delete:
+      operationId: adminDeleteUser
+      summary: Delete an account and its content
+      tags:
+      - Administration
+      parameters:
+      - $ref: '#/components/parameters/userId'
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /admin/settings:
+    get:
+      operationId: adminGetSettings
+      summary: Limits, budget and registration
+      tags:
+      - Administration
+      responses:
+        '200':
+          description: Limits, budget and registration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    patch:
+      operationId: adminUpdateSettings
+      summary: Change them
+      tags:
+      - Administration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceSettingsUpdate'
+      responses:
+        '200':
+          description: Change them
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceSettings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /admin/datasheets/{datasheetId}:
+    patch:
+      operationId: adminModerateDatasheet
+      summary: Hide a public Datasheet, or show it again
+      tags:
+      - Administration
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - hidden
+              properties:
+                hidden:
+                  type: boolean
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /admin/datasheets/{datasheetId}/versions/{number}:
+    patch:
+      operationId: adminMarkReference
+      summary: Mark an uploaded version of the own catalogue as reference, or not
+      tags:
+      - Administration
+      parameters:
+      - $ref: '#/components/parameters/datasheetId'
+      - $ref: '#/components/parameters/number'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - reference
+              properties:
+                reference:
+                  type: boolean
+      responses:
+        '200':
+          description: Mark an uploaded version of the own catalogue as reference, or not
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
+  /admin/collections/{collectionId}:
+    patch:
+      operationId: adminModerateCollection
+      summary: Hide a public collection, or show it again
+      tags:
+      - Administration
+      parameters:
+      - $ref: '#/components/parameters/collectionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - hidden
+              properties:
+                hidden:
+                  type: boolean
+      responses:
+        '204':
+          description: Done
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: a4a_session
+    accessKey:
+      type: http
+      scheme: bearer
+      description: Access key of a user, for client services
+  parameters:
+    q:
+      name: q
+      in: query
+      schema:
+        type: string
+        maxLength: 200
+      description: Part of a name, without accents or capitals
+    owner:
+      name: owner
+      in: query
+      schema:
+        type: string
+      description: User name
+    collection:
+      name: collection
+      in: query
+      schema:
+        type: string
+        format: uuid
+    origin:
+      name: origin
+      in: query
+      schema:
+        type: string
+        enum:
+        - generated
+        - uploaded
+        - reference
+    state:
+      name: state
+      in: query
+      schema:
+        type: string
+        enum:
+        - waiting
+        - running
+        - completed
+        - failed
+        - cancelled
+        - interrupted
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    offset:
+      name: offset
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    provider:
+      name: provider
+      in: path
+      required: true
+      schema:
+        type: string
+    username:
+      name: username
+      in: path
+      required: true
+      schema:
+        type: string
+    number:
+      name: number
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    accessKeyId:
+      name: accessKeyId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    extractionId:
+      name: extractionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    datasheetId:
+      name: datasheetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    collectionId:
+      name: collectionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    userId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    Unauthorized:
+      description: Log in is needed, or the credentials are not valid
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    PaymentRequired:
+      description: No key to pay with, or not enough budget
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Not allowed for this account, or registration closed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: It does not exist, or the caller cannot see it
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: The name is taken, or the state does not allow it
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooLarge:
+      description: File too large
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Invalid:
+      description: Invalid input, with the list of errors
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    TooMany:
+      description: Too many attempts. Try again later
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: The model provider does not answer. Try again later
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Problem:
+      type: object
+      description: Error, in the format of RFC 9457.
+      required:
+      - type
+      - title
+      - status
+      - code
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+          description: 'Stable, for programs: `invalid_datasheet`, `no_provider_key`, `budget_exceeded`...'
+        detail:
+          type: string
+        errors:
+          type: array
+          items:
+            type: string
+    Info:
+      type: object
+      required:
+      - serviceVersion
+      - pipelineVersion
+      - model
+      - registrationOpen
+      properties:
+        serviceVersion:
+          type: string
+        pipelineVersion:
+          type: string
+        model:
+          type: string
+        registrationOpen:
+          type: boolean
+    Provider:
+      type: object
+      required:
+      - id
+      - name
+      - available
+      - models
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        available:
+          type: boolean
+        models:
+          type: array
+          items:
+            type: string
+    Registration:
+      type: object
+      required:
+      - username
+      - email
+      - password
+      properties:
+        username:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{3,30}$
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 10
+          maxLength: 200
+          writeOnly: true
+    Credentials:
+      type: object
+      required:
+      - username
+      - password
+      properties:
+        username:
+          type: string
+          description: User name or email
+        password:
+          type: string
+          minLength: 10
+          maxLength: 200
+          writeOnly: true
+    Me:
+      type: object
+      required:
+      - username
+      - email
+      - role
+      - canExtractWith
+      - budget
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+        canExtractWith:
+          type: array
+          items:
+            type: string
+            enum:
+            - own_key
+            - service
+          description: Empty if a provider key is needed
+        budget:
+          oneOf:
+          - $ref: '#/components/schemas/Budget'
+          - type: 'null'
+          description: Only in sponsored accounts
+    Budget:
+      type: object
+      required:
+      - totalUsd
+      - spentUsd
+      - reservedUsd
+      - availableUsd
+      properties:
+        totalUsd:
+          type: number
+        spentUsd:
+          type: number
+        reservedUsd:
+          type: number
+        availableUsd:
+          type: number
+    MeUpdate:
+      type: object
+      required:
+      - currentPassword
+      properties:
+        email:
+          type: string
+          format: email
+        currentPassword:
+          type: string
+          minLength: 10
+          maxLength: 200
+          writeOnly: true
+        newPassword:
+          type: string
+          minLength: 10
+          maxLength: 200
+          writeOnly: true
+    ProviderKey:
+      type: object
+      required:
+      - provider
+      - last4
+      - checkedAt
+      properties:
+        provider:
+          type: string
+        last4:
+          type: string
+        checkedAt:
+          type: string
+          format: date-time
+    AccessKey:
+      type: object
+      required:
+      - id
+      - name
+      - last4
+      - createdAt
+      - lastUsedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        last4:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    NewAccessKey:
+      allOf:
+      - $ref: '#/components/schemas/AccessKey'
+      - type: object
+        required:
+        - key
+        properties:
+          key:
+            type: string
+    ExtractionRequest:
+      type: object
+      required:
+      - name
+      - url
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        url:
+          type: string
+          format: uri
+          maxLength: 2000
+        domains:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          description: 'Official domains. Default: the one of the URL'
+        datasheetId:
+          type: string
+          format: uuid
+          description: To add a new version to an own Datasheet
+        payWith:
+          type: string
+          enum:
+          - own_key
+          - service
+          description: Needed only if the account can use both
+    Extraction:
+      type: object
+      required:
+      - id
+      - name
+      - url
+      - state
+      - stage
+      - position
+      - paidBy
+      - costUsd
+      - limitUsd
+      - error
+      - failures
+      - datasheetId
+      - version
+      - createdAt
+      - startedAt
+      - finishedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        url:
+          type: string
+        state:
+          type: string
+          enum:
+          - waiting
+          - running
+          - completed
+          - failed
+          - cancelled
+          - interrupted
+        stage:
+          type:
+          - string
+          - 'null'
+          enum:
+          - discovery
+          - snapshot
+          - routing
+          - extraction
+          - merge
+          - generation
+          - null
+        position:
+          type:
+          - integer
+          - 'null'
+          description: Place in the queue, from 1, while it waits
+        paidBy:
+          type: string
+          enum:
+          - own_key
+          - service
+        costUsd:
+          type: number
+        limitUsd:
+          type: number
+        error:
+          oneOf:
+          - type: object
+            required:
+            - code
+            - message
+            properties:
+              code:
+                type: string
+                enum:
+                - no_sources
+                - provider_error
+                - invalid_credential
+                - limit_reached
+                - timeout
+                - internal
+              message:
+                type: string
+          - type: 'null'
+        failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/Failure'
+        datasheetId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        version:
+          type:
+          - integer
+          - 'null'
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        finishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    Failure:
+      type: object
+      required:
+      - kind
+      - stage
+      - url
+      - reason
+      properties:
+        kind:
+          type: string
+          enum:
+          - call
+          - page
+        stage:
+          type:
+          - string
+          - 'null'
+        url:
+          type:
+          - string
+          - 'null'
+        reason:
+          type: string
+    DatasheetSummary:
+      type: object
+      required:
+      - id
+      - name
+      - owner
+      - visibility
+      - url
+      - origin
+      - latestVersion
+      - currency
+      - planCount
+      - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        owner:
+          type: string
+        visibility:
+          type: string
+          enum:
+          - private
+          - public
+        url:
+          type:
+          - string
+          - 'null'
+        origin:
+          type: string
+          enum:
+          - generated
+          - uploaded
+          - reference
+        latestVersion:
+          type: integer
+        currency:
+          type:
+          - string
+          - 'null'
+        planCount:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+    Datasheet:
+      type: object
+      required:
+      - id
+      - name
+      - owner
+      - visibility
+      - url
+      - origin
+      - latestVersion
+      - currency
+      - planCount
+      - updatedAt
+      - versions
+      - collections
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        owner:
+          type: string
+        visibility:
+          type: string
+          enum:
+          - private
+          - public
+        url:
+          type:
+          - string
+          - 'null'
+        origin:
+          type: string
+          enum:
+          - generated
+          - uploaded
+          - reference
+        latestVersion:
+          type: integer
+        currency:
+          type:
+          - string
+          - 'null'
+        planCount:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/VersionSummary'
+        collections:
+          type: array
+          items:
+            type: object
+            required:
+            - id
+            - name
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+          description: Only the ones the caller can see
+    Upload:
+      type: object
+      required:
+      - yaml
+      properties:
+        yaml:
+          type: string
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: 'Default: `associated_saas` of the Datasheet'
+    DatasheetUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        visibility:
+          type: string
+          enum:
+          - private
+          - public
+    VersionSummary:
+      type: object
+      required:
+      - number
+      - origin
+      - valid
+      - incomplete
+      - datasheetDate
+      - createdAt
+      properties:
+        number:
+          type: integer
+        origin:
+          type: string
+          enum:
+          - generated
+          - uploaded
+          - reference
+        valid:
+          type: boolean
+        incomplete:
+          type: boolean
+        datasheetDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+    Version:
+      allOf:
+      - $ref: '#/components/schemas/VersionSummary'
+      - type: object
+        required:
+        - errors
+        - warnings
+        - conflicts
+        - producedBy
+        properties:
+          errors:
+            type: array
+            items:
+              type: string
+          warnings:
+            type: array
+            items:
+              type: string
+          conflicts:
+            type: array
+            items:
+              $ref: '#/components/schemas/Fact'
+          producedBy:
+            oneOf:
+            - type: object
+              required:
+              - package
+              - baseVersion
+              - model
+              properties:
+                package:
+                  type: string
+                baseVersion:
+                  type: string
+                model:
+                  type: string
+            - type: 'null'
+    Fact:
+      type: object
+      required:
+      - code
+      - kind
+      - plan
+      - endpoint
+      - context
+      - metric
+      - values
+      - conflict
+      - evidence
+      properties:
+        code:
+          type: string
+        kind:
+          type: string
+        plan:
+          type:
+          - string
+          - 'null'
+        endpoint:
+          type:
+          - string
+          - 'null'
+        context:
+          type:
+          - string
+          - 'null'
+        metric:
+          type:
+          - string
+          - 'null'
+        values:
+          type: array
+          items:
+            type: object
+        conflict:
+          type: boolean
+        evidence:
+          type: array
+          items:
+            type: object
+            required:
+            - url
+            - quote
+            properties:
+              url:
+                type: string
+              quote:
+                type: string
+    CollectionSummary:
+      type: object
+      required:
+      - id
+      - name
+      - description
+      - owner
+      - visibility
+      - datasheetCount
+      - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type:
+          - string
+          - 'null'
+        owner:
+          type: string
+        visibility:
+          type: string
+          enum:
+          - private
+          - public
+        datasheetCount:
+          type: integer
+          description: Only the ones the caller can see
+        updatedAt:
+          type: string
+          format: date-time
+    Collection:
+      allOf:
+      - $ref: '#/components/schemas/CollectionSummary'
+      - type: object
+        required:
+        - datasheets
+        properties:
+          datasheets:
+            type: array
+            items:
+              $ref: '#/components/schemas/DatasheetSummary'
+    CollectionInput:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        visibility:
+          type: string
+          enum:
+          - private
+          - public
+          default: private
+    CollectionUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        visibility:
+          type: string
+          enum:
+          - private
+          - public
+    Profile:
+      type: object
+      required:
+      - username
+      - publicDatasheets
+      - publicCollections
+      - createdAt
+      properties:
+        username:
+          type: string
+        publicDatasheets:
+          type: integer
+        publicCollections:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    AdminUser:
+      type: object
+      required:
+      - id
+      - username
+      - email
+      - role
+      - active
+      - sponsored
+      - budgetUsd
+      - spentUsd
+      - reservedUsd
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+        active:
+          type: boolean
+        sponsored:
+          type: boolean
+        budgetUsd:
+          type: number
+          minimum: 0
+        spentUsd:
+          type: number
+        reservedUsd:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+    AdminUserInput:
+      type: object
+      required:
+      - username
+      - password
+      - email
+      properties:
+        username:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{3,30}$
+        password:
+          type: string
+          minLength: 10
+          maxLength: 200
+          writeOnly: true
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+        active:
+          type: boolean
+        sponsored:
+          type: boolean
+        budgetUsd:
+          type: number
+          minimum: 0
+    AdminUserUpdate:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - user
+          - admin
+        active:
+          type: boolean
+        sponsored:
+          type: boolean
+        budgetUsd:
+          type: number
+          minimum: 0
+        password:
+          type: string
+          minLength: 10
+          maxLength: 200
+          writeOnly: true
+    ServiceSettings:
+      type: object
+      required:
+      - registrationOpen
+      - totalBudgetUsd
+      - extractionLimitUsd
+      - extractionMaxMinutes
+      - concurrentExtractions
+      - serviceKeyConfigured
+      - spentUsd
+      - reservedUsd
+      properties:
+        registrationOpen:
+          type: boolean
+        totalBudgetUsd:
+          type: number
+          minimum: 0
+        extractionLimitUsd:
+          type: number
+          minimum: 0
+        extractionMaxMinutes:
+          type: integer
+          minimum: 1
+        concurrentExtractions:
+          type: integer
+          minimum: 1
+        serviceKeyConfigured:
+          type: boolean
+        spentUsd:
+          type: number
+        reservedUsd:
+          type: number
+    ServiceSettingsUpdate:
+      type: object
+      properties:
+        registrationOpen:
+          type: boolean
+        totalBudgetUsd:
+          type: number
+          minimum: 0
+        extractionLimitUsd:
+          type: number
+          minimum: 0
+        extractionMaxMinutes:
+          type: integer
+          minimum: 1
+        concurrentExtractions:
+          type: integer
+          minimum: 1

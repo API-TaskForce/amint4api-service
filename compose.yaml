@@ -1,0 +1,56 @@
+# Development only: the passwords are public and nothing is open outside this computer.
+#   docker compose up --build        the whole service, in http://localhost:8080/docs
+#   docker compose up -d db          only the database, for the tests
+
+x-service: &service
+  build: .
+  image: amint4api-service:dev
+  environment: &environment
+    A4A_DATABASE_URL: postgresql+psycopg://amint4api:amint4api@db:5432/amint4api
+    A4A_SECRET_KEY: ZGV2ZWxvcG1lbnQtb25seS1zZWNyZXQta2V5LTMyLWI=
+    A4A_COOKIE_SECURE: "false"
+    # For the sponsored accounts. It comes from the file .env, that is not in the repository. Optional.
+    A4A_SERVICE_ANTHROPIC_KEY: ${A4A_SERVICE_ANTHROPIC_KEY:-}
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: amint4api
+      POSTGRES_PASSWORD: amint4api
+    ports: ["127.0.0.1:15432:5432"]
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U amint4api -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *service
+    command: ["amint4api-service", "migrate"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *service
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/api/v1/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    <<: *service
+    command: ["amint4api-service", "worker"]
+    init: true # it collects the processes of the browser
+    shm_size: 1gb # the browser needs more than the 64 MB by default
+    stop_grace_period: 30s # to finish the requests in progress, that are paid
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  db:

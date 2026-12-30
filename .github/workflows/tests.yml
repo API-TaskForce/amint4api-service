@@ -1,0 +1,45 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_USER: amint4api
+          POSTGRES_PASSWORD: amint4api
+        ports: ["15432:5432"]
+        options: --health-cmd "pg_isready -U amint4api" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run ruff check --output-format=github .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build it and start the service
+        run: docker compose up --build --detach --wait --wait-timeout 300 api worker
+      - run: curl --fail --silent --show-error http://localhost:8080/api/v1/info
+      - name: The browser of the pipeline works inside the image
+        run: >
+          docker compose run --rm --no-deps api python -c
+          "from playwright.sync_api import sync_playwright as p; w = p().start(); print(w.chromium.launch().version); w.stop()"
+      - if: failure()
+        run: docker compose logs
