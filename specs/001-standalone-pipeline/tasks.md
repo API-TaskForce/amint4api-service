@@ -25,7 +25,7 @@ changes.
 - [x] T001 Clone the repository in `C:\repos\AMINT4API` without `evaluation/snapshots` and
   `evaluation/runs`, and create the branch from `v2.6.0`
 - [x] T002 Add `constraints.txt` with the versions of research R9 and check that the 88 tests pass
-- [ ] T003 Add `.github/workflows/tests.yml`: tests on Linux and Windows with the constraints
+- [x] T003 Add `.github/workflows/tests.yml`: tests on Linux and Windows with the constraints
 
 **Checkpoint**: the unmodified v2.6.0 passes its tests in GitHub Actions.
 
@@ -43,8 +43,10 @@ changes.
   answers, that covers a JSON repair, a failed call, a conflict and a corrected Datasheet
 - [x] T006 [US2] Write `tests/equivalence/test_equivalence.py`: same requests, same files and same
   Datasheet. Check that it fails when a prompt changes
-- [ ] T007 [US2] **APPROVAL** Record Geocodify with the unmodified v2.6.0 in
+- [x] T007 [US2] **APPROVAL** Record Geocodify with the unmodified v2.6.0 in
   `tests/equivalence/cases/geocodify/`, and write down its cost and date
+  - Done on 2026-12-30 on Windows: 42 calls, 18 searches, 0.2466 USD, 17 pages, valid Datasheet. It
+    replays on Linux without differences
 - [ ] T008 [P] [US2] Write `tests/test_package.py`: hashes of the prompts, schemas and settings of
   v2.6.0
 
