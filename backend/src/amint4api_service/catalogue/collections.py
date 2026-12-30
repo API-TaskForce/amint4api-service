@@ -18,7 +18,7 @@ from .schemas import CollectionInput, CollectionOut, CollectionSummary, Collecti
 router = APIRouter(prefix="/collections", tags=["Collections"])
 
 
-@router.get("", operation_id="listCollections", summary="Explore and search collections", responses=responses(422))
+@router.get("", operation_id="listCollections", summary="Explore and search collections", responses=responses(401, 422))
 def list_collections(
     viewer: Caller, db: Db, q: Search = None, owner: str | None = None, limit: Limit = 20, offset: Offset = 0
 ) -> Page[CollectionSummary]:
@@ -50,7 +50,7 @@ def create_collection(data: CollectionInput, user: CurrentUser, db: Db) -> Colle
     "/{collectionId}",
     operation_id="getCollection",
     summary="A collection and its Datasheets",
-    responses=responses(404, 422),
+    responses=responses(401, 404, 422),
 )
 def get_collection(collectionId: uuid.UUID, viewer: Caller, db: Db) -> CollectionOut:
     """Others see only the public Datasheets in it, and nothing says that there are more."""
@@ -127,7 +127,7 @@ def remove_from_collection(collectionId: uuid.UUID, datasheetId: uuid.UUID, user
     response_class=Response,
     responses={
         200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}},
-        **responses(404, 422),
+        **responses(401, 404, 422),
     },
 )
 def download_collection(collectionId: uuid.UUID, viewer: Caller, db: Db) -> Response:

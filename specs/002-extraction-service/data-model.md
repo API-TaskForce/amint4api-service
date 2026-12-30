@@ -18,7 +18,7 @@ Spent and reserved money are calculated from its extractions, not stored.
 ## session and access_key
 
 `user_id`, `token_hash` (unique), `last_used_at`. A session has `expires_at` (30 days without use). An access key has
-`name`, `last4` and `revoked_at`.
+`name` and `last4`. Revoking it deletes it.
 
 ## provider_key
 

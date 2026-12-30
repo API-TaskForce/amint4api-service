@@ -3,7 +3,7 @@
 from fastapi import FastAPI
 
 from . import __version__, errors, security, service
-from .accounts import provider_keys
+from .accounts import access_keys, provider_keys
 from .accounts import routes as accounts
 from .admin import moderation
 from .admin import routes as admin
@@ -34,6 +34,7 @@ def create_app() -> FastAPI:
         accounts.auth,
         accounts.me,
         provider_keys.router,
+        access_keys.router,
         extractions.router,
         *CATALOGUE,
         admin.router,

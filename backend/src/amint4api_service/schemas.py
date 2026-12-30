@@ -31,13 +31,13 @@ class Page[T](Schema):
     total: int
 
 
-def _one_line(value: str) -> str:
+def one_line(value: str) -> str:
     if not value.isprintable():
         raise ValueError("it must be one line of text")
     return value
 
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), AfterValidator(_one_line)]
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), AfterValidator(one_line)]
 Visibility = Literal["private", "public"]
 Search = Annotated[str | None, Query(max_length=200, description="Part of a name, without accents or capitals")]
 Limit = Annotated[int, Query(ge=1, le=100)]

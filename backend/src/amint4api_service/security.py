@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .db import Db
 from .errors import ApiError, problem
-from .models import LoginAttempt, User, UserSession
+from .models import AccessKey, LoginAttempt, User, UserSession
 from .settings import get_settings
 
 COOKIE = "a4a_session"
@@ -80,6 +80,8 @@ def forget_cookie(response: Response) -> None:
 
 def optional_user(request: Request, db: Db) -> User | None:
     """The account of the request, or None for a visitor."""
+    if "authorization" in request.headers:
+        return _user_of_access_key(request.headers["authorization"], db)
     token = request.cookies.get(COOKIE)
     if not token:
         return None
@@ -97,13 +99,41 @@ def optional_user(request: Request, db: Db) -> User | None:
     return user
 
 
+def _user_of_access_key(header: str, db: Session) -> User:
+    """A wrong key is an error, also where no account is needed: as a visitor, the program would not know why it
+    does not see its own Datasheets."""
+    scheme, _, token = header.partition(" ")
+    found = (
+        scheme.lower() == "bearer"
+        and db.execute(
+            select(User, AccessKey)
+            .join(AccessKey)
+            .where(AccessKey.token_hash == fingerprint(token.strip()), User.active)
+        ).one_or_none()
+    )
+    if not found:
+        raise ApiError(401, "wrong_access_key", "The access key is not valid, or it was revoked.")
+    user, key = found
+    if key.last_used_at is None or key.last_used_at < _now() - timedelta(minutes=1):  # not in every request
+        key.last_used_at = _now()
+    return user
+
+
 def required_user(user: Annotated[User | None, Depends(optional_user)]) -> User:
     if user is None:
         raise ApiError(401, "login_required", "Log in first.")
     return user
 
 
-def required_admin(user: Annotated[User, Depends(required_user)]) -> User:
+def required_session(request: Request, user: Annotated[User, Depends(required_user)]) -> User:
+    """For the account, its keys and the administration. If an access key is stolen, who has it cannot keep the
+    account, nor create other keys that work after revoking it."""
+    if "authorization" in request.headers:
+        raise ApiError(403, "session_needed", "This cannot be done with an access key. Log in.")
+    return user
+
+
+def required_admin(user: Annotated[User, Depends(required_session)]) -> User:
     if user.role != "admin":
         raise ApiError(403, "not_allowed", "Only for the administrator.")
     return user
@@ -111,6 +141,7 @@ def required_admin(user: Annotated[User, Depends(required_user)]) -> User:
 
 Caller = Annotated[User | None, Depends(optional_user)]
 CurrentUser = Annotated[User, Depends(required_user)]
+SessionUser = Annotated[User, Depends(required_session)]
 Admin = Annotated[User, Depends(required_admin)]
 
 

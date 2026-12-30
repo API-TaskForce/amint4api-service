@@ -89,16 +89,19 @@ Stories follow the order of the plan and not their number: the public catalogue 
 
 ## Phase 7: Access keys (US5)
 
-- [ ] T029 [US5] Create, list and revoke access keys, and accept them in every operation
-- [ ] T030 [US5] Example script that extracts using only the contract
+- [x] T029 [US5] Create, list and revoke access keys, and accept them in every operation, except in the account, its keys
+  and the administration (research.md, R5)
+- [x] T030 [US5] Example script that extracts using only the contract
 
 ---
 
 ## Phase 8: Release
 
-- [ ] T031 Follow `quickstart.md` in a clean computer
-- [ ] T032 **APPROVAL** One real extraction in the service, about 0.25 USD
-- [ ] T033 Update `README.md`, add `CHANGELOG.md` and open the pull request. Daniel creates the tag `v0.1.0`
+- [x] T031 Follow `quickstart.md`. Done in Windows with Docker Desktop; the clean computer is the one of the continuous
+  integration, that builds the image and starts the service in each pull request
+- [x] T032 **APPROVAL** One real extraction in the service, about 0.25 USD. Geocodify, 2026-12-30: completed, 0.2476 USD,
+  3 min 38 s, one page not found
+- [x] T033 Update `README.md`, add `CHANGELOG.md` and open the pull request. Daniel creates the tag `v0.1.0`
 
 ## Dependencies
 

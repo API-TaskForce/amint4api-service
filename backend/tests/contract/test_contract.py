@@ -10,13 +10,6 @@ CONTRACT = yaml.safe_load(
 )
 PREFIX = "/api/v1"
 
-# Operations of the contract that are still to be written. This list can only get shorter.
-PENDING = {
-    "listAccessKeys",
-    "createAccessKey",
-    "revokeAccessKey",
-}
-
 
 def operations(document, prefix=""):
     return {
@@ -27,7 +20,7 @@ def operations(document, prefix=""):
 
 
 EXPECTED = operations(CONTRACT)
-DONE = sorted(EXPECTED.keys() - PENDING)
+DONE = sorted(EXPECTED)
 
 
 @pytest.fixture(scope="module")
@@ -72,10 +65,8 @@ def shape(document, schema, output):
     return kind
 
 
-def test_the_pending_list_is_exact(generated):
-    done = operations(generated).keys()
-    assert done - EXPECTED.keys() == set(), "operations that are not in the contract"
-    assert EXPECTED.keys() - done == PENDING
+def test_all_the_operations_are_there(generated):
+    assert operations(generated).keys() == EXPECTED.keys()
 
 
 @pytest.mark.parametrize("name", DONE)

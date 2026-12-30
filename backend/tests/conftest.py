@@ -2,17 +2,21 @@
 
 import base64
 import os
+import sys
 import uuid
+from pathlib import Path
 
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 from sqlalchemy import make_url, text
 
 SERVER = make_url(
     os.environ.get("A4A_TEST_DATABASE_URL", "postgresql+psycopg://amint4api:amint4api@localhost:15432/postgres")
 )
 PASSWORD = "a long password"
+SERVICE_KEY = "sk-ant-key-of-the-service-0002"
 
 
 def _connect(url):
@@ -110,3 +114,28 @@ def login(client, db):
 @pytest.fixture
 def admin(login):
     return login("root", role="admin")
+
+
+@pytest.fixture
+def service_key(monkeypatch, app, db):
+    """The service can pay the extractions of the sponsored accounts."""
+    from amint4api_service.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "service_anthropic_key", SecretStr(SERVICE_KEY))
+    db.execute(text("update service_settings set total_budget_usd = 100"))
+    db.commit()
+
+
+@pytest.fixture
+def worker(app, monkeypatch, tmp_path):
+    """With a pipeline that costs nothing (fake_runner.py)."""
+    from amint4api_service import worker as module
+    from amint4api_service.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "work_dir", tmp_path / "work")
+    monkeypatch.setattr(module, "RUNNER", [sys.executable, str(Path(__file__).parent / "fake_runner.py")])
+    found = module.Worker()
+    yield found
+    for job in found.jobs:
+        job.kill()
+        job.process.wait()

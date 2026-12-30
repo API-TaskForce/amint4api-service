@@ -7,6 +7,7 @@ from ..models import User
 from ..security import (
     COOKIE,
     CurrentUser,
+    SessionUser,
     check_attempts,
     check_password,
     close_session,
@@ -83,8 +84,8 @@ def login(data: Credentials, request: Request, response: Response, db: Db) -> Me
     return _me(db, user)
 
 
-@auth.post("/auth/logout", operation_id="logout", summary="Log out", status_code=204, responses=responses(401))
-def logout(user: CurrentUser, request: Request, response: Response, db: Db) -> None:
+@auth.post("/auth/logout", operation_id="logout", summary="Log out", status_code=204, responses=responses(401, 403))
+def logout(user: SessionUser, request: Request, response: Response, db: Db) -> None:
     close_session(db, request.cookies.get(COOKIE, ""))
     forget_cookie(response)
 
@@ -95,9 +96,9 @@ def get_me(user: CurrentUser, db: Db) -> Me:
 
 
 @me.patch(
-    "/me", operation_id="updateMe", summary="Change the email or the password", responses=responses(401, 409, 422)
+    "/me", operation_id="updateMe", summary="Change the email or the password", responses=responses(401, 403, 409, 422)
 )
-def update_me(data: MeUpdate, user: CurrentUser, request: Request, db: Db) -> Me:
+def update_me(data: MeUpdate, user: SessionUser, request: Request, db: Db) -> Me:
     key = f"password:{user.id}"
     check_attempts(db, {key: 10})
     if not check_password(user, data.current_password.get_secret_value()):
@@ -116,8 +117,8 @@ def update_me(data: MeUpdate, user: CurrentUser, request: Request, db: Db) -> Me
     operation_id="deleteMe",
     summary="Delete the account and its content",
     status_code=204,
-    responses=responses(401, 409),
+    responses=responses(401, 403, 409),
 )
-def delete_me(user: CurrentUser, response: Response, db: Db) -> None:
+def delete_me(user: SessionUser, response: Response, db: Db) -> None:
     service.delete(db, user)
     forget_cookie(response)

@@ -67,6 +67,17 @@ class UserSession(Row):
     expires_at: Mapped[datetime]
 
 
+class AccessKey(Row):
+    """For a client service that acts as the user. Revoking it deletes it."""
+
+    __tablename__ = "access_key"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    last4: Mapped[str] = mapped_column(String(4))
+    last_used_at: Mapped[datetime | None]
+
+
 class LoginAttempt(Row):
     """Failed log ins and registrations, to slow down who repeats them."""
 

@@ -28,7 +28,7 @@ router = APIRouter(prefix="/datasheets", tags=["Datasheets"])
 Number = Annotated[int, Path(ge=1)]
 
 
-@router.get("", operation_id="listDatasheets", summary="Explore and search Datasheets", responses=responses(422))
+@router.get("", operation_id="listDatasheets", summary="Explore and search Datasheets", responses=responses(401, 422))
 def list_datasheets(
     viewer: Caller,
     db: Db,
@@ -78,7 +78,10 @@ def _default_name(name: str) -> Name:
 
 
 @router.get(
-    "/{datasheetId}", operation_id="getDatasheet", summary="A Datasheet and its versions", responses=responses(404, 422)
+    "/{datasheetId}",
+    operation_id="getDatasheet",
+    summary="A Datasheet and its versions",
+    responses=responses(401, 404, 422),
 )
 def get_datasheet(datasheetId: uuid.UUID, viewer: Caller, db: Db) -> DatasheetOut:
     return service.datasheet(db, datasheetId, viewer)
@@ -129,7 +132,7 @@ def upload_version(datasheetId: uuid.UUID, data: VersionUpload, user: CurrentUse
     "/{datasheetId}/versions/{number}",
     operation_id="getVersion",
     summary="A version, with its conflicts",
-    responses=responses(404, 422),
+    responses=responses(401, 404, 422),
 )
 def get_version(datasheetId: uuid.UUID, number: Number, viewer: Caller, db: Db) -> VersionOut:
     return service.version_out(db, service.version(db, get_visible(db, Datasheet, datasheetId, viewer), number))
@@ -142,7 +145,7 @@ def get_version(datasheetId: uuid.UUID, number: Number, viewer: Caller, db: Db) 
     response_class=Response,
     responses={
         200: {"content": {"application/yaml": {"schema": {"type": "string"}}}},
-        **responses(404, 422),
+        **responses(401, 404, 422),
     },
 )
 def download_version(datasheetId: uuid.UUID, number: Number, viewer: Caller, db: Db) -> Response:
@@ -158,7 +161,7 @@ def download_version(datasheetId: uuid.UUID, number: Number, viewer: Caller, db:
     "/{datasheetId}/versions/{number}/facts",
     operation_id="listFacts",
     summary="Facts with the page and quote of each one",
-    responses=responses(404, 422),
+    responses=responses(401, 404, 422),
 )
 def list_facts(datasheetId: uuid.UUID, number: Number, viewer: Caller, db: Db) -> list[FactOut]:
     return service.facts(db, service.version(db, get_visible(db, Datasheet, datasheetId, viewer), number))

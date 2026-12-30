@@ -168,6 +168,8 @@ paths:
           description: Done
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /me:
     get:
       operationId: getMe
@@ -203,6 +205,8 @@ paths:
                 $ref: '#/components/schemas/Me'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -217,6 +221,8 @@ paths:
           description: Done
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
   /me/provider-keys:
@@ -265,6 +271,8 @@ paths:
                 $ref: '#/components/schemas/ProviderKey'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -285,6 +293,8 @@ paths:
           description: Done
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -333,6 +343,8 @@ paths:
                 $ref: '#/components/schemas/NewAccessKey'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/Invalid'
   /me/access-keys/{accessKeyId}:
@@ -348,6 +360,8 @@ paths:
           description: Done
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -490,6 +504,8 @@ paths:
                       $ref: '#/components/schemas/DatasheetSummary'
                   total:
                     type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/Invalid'
     post:
@@ -538,6 +554,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Datasheet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -640,6 +658,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Version'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -664,6 +684,8 @@ paths:
             application/yaml:
               schema:
                 type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -690,6 +712,8 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Fact'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -727,6 +751,8 @@ paths:
                       $ref: '#/components/schemas/CollectionSummary'
                   total:
                     type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '422':
           $ref: '#/components/responses/Invalid'
     post:
@@ -773,6 +799,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Collection'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':
@@ -876,6 +904,8 @@ paths:
               schema:
                 type: string
                 format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
         '422':

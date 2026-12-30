@@ -2,25 +2,22 @@
 
 import logging
 import subprocess
-import sys
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
-from pydantic import SecretStr
+from conftest import SERVICE_KEY
 from samples import SMALL
 from sqlalchemy import func, select, text, update
 
 from amint4api_service import worker as module
 from amint4api_service.encryption import encrypt
 from amint4api_service.models import Extraction, Fact, ProviderKey, User, Version
-from amint4api_service.settings import get_settings
 
 URL = "https://pigeon.example.com/pricing"
-OWN, SERVICE = "sk-ant-own-key-of-a-user-0001", "sk-ant-key-of-the-service-0002"
+OWN = "sk-ant-own-key-of-a-user-0001"
 
 
 def codes(response):
@@ -57,24 +54,6 @@ def with_key(login, db):
 @pytest.fixture
 def ana(with_key):
     return with_key("ana")
-
-
-@pytest.fixture
-def service_key(monkeypatch, app, db):
-    monkeypatch.setattr(get_settings(), "service_anthropic_key", SecretStr(SERVICE))
-    db.execute(text("update service_settings set total_budget_usd = 100"))
-    db.commit()
-
-
-@pytest.fixture
-def worker(app, monkeypatch, tmp_path):
-    monkeypatch.setattr(get_settings(), "work_dir", tmp_path / "work")
-    monkeypatch.setattr(module, "RUNNER", [sys.executable, str(Path(__file__).parents[1] / "fake_runner.py")])
-    found = module.Worker()
-    yield found
-    for job in found.jobs:
-        job.kill()
-        job.process.wait()
 
 
 def run(worker, until, seconds=30):
@@ -360,7 +339,7 @@ def test_reserve_and_cost(login, service_key, worker, admin):
     assert (user["spentUsd"], user["reservedUsd"]) == (0.25, 0)
     settings = admin.get("/admin/settings").json()
     assert (settings["serviceKeyConfigured"], settings["spentUsd"], settings["reservedUsd"]) == (True, 0.25, 0)
-    assert SERVICE not in str(settings)
+    assert SERVICE_KEY not in str(settings)
 
 
 def test_the_own_key_does_not_use_the_budget(with_key, service_key, worker):

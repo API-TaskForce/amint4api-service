@@ -15,7 +15,7 @@ from ..encryption import decrypt, encrypt
 from ..errors import ApiError, NotFound, responses
 from ..models import ProviderKey, User
 from ..schemas import Input, Schema
-from ..security import CurrentUser, check_attempts, record_attempt
+from ..security import CurrentUser, SessionUser, check_attempts, record_attempt
 from ..service import MODEL
 
 router = APIRouter()
@@ -105,9 +105,9 @@ def list_provider_keys(user: CurrentUser, db: Db) -> list[ProviderKeyOut]:
     operation_id="saveProviderKey",
     summary="Check and save a key, or replace it",
     tags=["Settings"],
-    responses=responses(401, 404, 422, 429, 503),
+    responses=responses(401, 403, 404, 422, 429, 503),
 )
-def save_provider_key(provider: str, data: ProviderKeyInput, user: CurrentUser, db: Db) -> ProviderKeyOut:
+def save_provider_key(provider: str, data: ProviderKeyInput, user: SessionUser, db: Db) -> ProviderKeyOut:
     if provider not in {p.id for p in PROVIDERS if p.available}:
         raise NotFound
     attempts = f"provider-key:{user.id}"
@@ -129,9 +129,9 @@ def save_provider_key(provider: str, data: ProviderKeyInput, user: CurrentUser, 
     summary="Delete a key",
     tags=["Settings"],
     status_code=204,
-    responses=responses(401, 404, 422),
+    responses=responses(401, 403, 404, 422),
 )
-def delete_provider_key(provider: str, user: CurrentUser, db: Db) -> None:
+def delete_provider_key(provider: str, user: SessionUser, db: Db) -> None:
     row = _find(db, user.id, provider)
     if row is None:
         raise NotFound

@@ -43,6 +43,8 @@
 - **Why**: disabling an account or revoking a key works at once (US4, US5). A signed token (JWT) stays valid until it
   expires.
 - Requests with the cookie that change something must come from the site itself (`SameSite` and `Origin`).
+- An access key cannot change the account, its keys or the administration: that needs a session. If it is stolen, who has
+  it cannot keep the account or create other keys. A wrong one is an error, and never a visitor.
 - Passwords with Argon2id.
 
 ## R6. Provider keys

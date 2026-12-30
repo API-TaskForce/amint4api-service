@@ -4,8 +4,8 @@ Web service that generates API Datasheets (ACM2YAML) from public documentation, 
 [A-MINT4API](https://github.com/API-TaskForce/AMINT4API), and keeps them in a catalogue: public or private, alone or in
 collections.
 
-**Under construction.** What works today: accounts, extractions, catalogue (upload, versions, collections, public or
-private), exploring and administration. Access keys and the web are next. The plan is in `specs/002-extraction-service/`.
+**Under construction.** What works today is the API: accounts, extractions, catalogue (upload, versions, collections,
+public or private), exploring, administration and access keys. The web is next. The plan is in `specs/002-extraction-service/`.
 
 ## Try it
 
@@ -29,6 +29,15 @@ There are two ways to pay it:
   (`PATCH /admin/users/{userId}`).
 
 Then `POST /extractions` with a name and a URL, and `GET /extractions/{extractionId}` to follow it.
+
+### Use it from another program
+
+Create an access key with `POST /me/access-keys` and send it in `Authorization: Bearer ...`. The program acts as you, except
+for your account, your keys and the administration, which need you to log in. `examples/extract.py` is a complete client:
+
+```
+A4A_ACCESS_KEY=a4a_... python examples/extract.py "Geocodify" https://geocodify.com/pricing > geocodify.yaml
+```
 
 ## Develop
 

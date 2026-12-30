@@ -19,3 +19,5 @@ From the root of the repository, in PowerShell, with Docker Desktop open.
 
 5. **Real extraction (it costs money, needs approval)**: save a key in the settings, extract Geocodify and restart the
    service while it waits and when it ends.
+
+6. **Another program**: create an access key and use `examples/extract.py`. It also extracts, so it costs the same.
