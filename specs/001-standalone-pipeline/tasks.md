@@ -117,7 +117,8 @@ changes.
   `2.6.1`
   - Written. The version is still `2.6.1.dev0`: it changes after T025
 - [ ] T028 Open the pull request in `AMINT4API`, linked to the one of the specification. Daniel reviews it
-  and creates the tag `v2.6.1`
+  and creates the tag `v2.6.1` and its release, with the wheel attached. Installing from the repository
+  would also download the experiment
 
 ---
 
