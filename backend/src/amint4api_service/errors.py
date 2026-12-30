@@ -38,6 +38,7 @@ DESCRIPTIONS = {
     413: "File too large",
     422: "Invalid input, with the list of errors",
     429: "Too many attempts. Try again later",
+    503: "The model provider does not answer. Try again later",
 }
 
 

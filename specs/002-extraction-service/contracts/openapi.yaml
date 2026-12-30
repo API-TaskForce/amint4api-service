@@ -269,6 +269,10 @@ paths:
           $ref: '#/components/responses/NotFound'
         '422':
           $ref: '#/components/responses/Invalid'
+        '429':
+          $ref: '#/components/responses/TooMany'
+        '503':
+          $ref: '#/components/responses/Unavailable'
     delete:
       operationId: deleteProviderKey
       summary: Delete a key
@@ -1313,6 +1317,12 @@ components:
             $ref: '#/components/schemas/Problem'
     TooMany:
       description: Too many attempts. Try again later
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unavailable:
+      description: The model provider does not answer. Try again later
       content:
         application/problem+json:
           schema:

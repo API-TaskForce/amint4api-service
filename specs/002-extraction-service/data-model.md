@@ -91,4 +91,5 @@ One row: registration open, total budget, limit and maximum time per extraction,
 
 - Datasheet: its versions, facts and places in collections. The extraction stays, for the money, without its content.
 - Collection: only the collection.
-- User: everything, except that the cost of the extractions paid by the service stays, without the user.
+- User: everything, except that the cost of the extractions paid by the service stays, without the user, the name or the
+  URL. The ones in progress are cancelled. The same happens if the account is disabled or stops being sponsored.

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Request, Response
 
 from ..db import Db
 from ..errors import ApiError, responses
+from ..extractions.budget import can_pay_with, usage_of
 from ..models import User
 from ..security import (
     COOKIE,
@@ -23,11 +24,19 @@ auth = APIRouter(tags=["Accounts"])
 me = APIRouter(tags=["Settings"])
 
 
-def _me(user: User) -> Me:
-    # Provider keys and the spending of the extractions come in phase 6.
-    total = float(user.budget_usd)
-    budget = Budget(total_usd=total, spent_usd=0, reserved_usd=0, available_usd=total) if user.sponsored else None
-    return Me(username=user.username, email=user.email, role=user.role, can_extract_with=[], budget=budget)
+def _me(db: Db, user: User) -> Me:
+    budget = None
+    if user.sponsored:
+        total, used = float(user.budget_usd), usage_of(db, [user])[user.id]
+        available = max(0.0, total - used.spent - used.reserved)
+        budget = Budget(total_usd=total, spent_usd=used.spent, reserved_usd=used.reserved, available_usd=available)
+    return Me(
+        username=user.username,
+        email=user.email,
+        role=user.role,
+        can_extract_with=can_pay_with(db, user),
+        budget=budget,
+    )
 
 
 def _address(request: Request) -> str:
@@ -52,7 +61,7 @@ def register(data: Registration, request: Request, response: Response, db: Db) -
         User(username=data.username, email=data.email, password_hash=hash_password(data.password.get_secret_value())),
     )
     open_session(db, response, user)
-    return _me(user)
+    return _me(db, user)
 
 
 @auth.post(
@@ -71,7 +80,7 @@ def login(data: Credentials, request: Request, response: Response, db: Db) -> Me
         record_attempt(db, pair, all_of_it)
         raise ApiError(401, "wrong_credentials", "The user or the password are not correct.")
     open_session(db, response, user)
-    return _me(user)
+    return _me(db, user)
 
 
 @auth.post("/auth/logout", operation_id="logout", summary="Log out", status_code=204, responses=responses(401))
@@ -81,8 +90,8 @@ def logout(user: CurrentUser, request: Request, response: Response, db: Db) -> N
 
 
 @me.get("/me", operation_id="getMe", summary="The account in use", responses=responses(401))
-def get_me(user: CurrentUser) -> Me:
-    return _me(user)
+def get_me(user: CurrentUser, db: Db) -> Me:
+    return _me(db, user)
 
 
 @me.patch(
@@ -99,7 +108,7 @@ def update_me(data: MeUpdate, user: CurrentUser, request: Request, db: Db) -> Me
     if data.new_password is not None:
         user.password_hash = hash_password(data.new_password.get_secret_value())
         close_sessions(db, user, keep=request.cookies.get(COOKIE))
-    return _me(service.save(db, user))
+    return _me(db, service.save(db, user))
 
 
 @me.delete(
@@ -110,6 +119,5 @@ def update_me(data: MeUpdate, user: CurrentUser, request: Request, db: Db) -> Me
     responses=responses(401, 409),
 )
 def delete_me(user: CurrentUser, response: Response, db: Db) -> None:
-    service.keep_an_admin(db, user)
-    db.delete(user)
+    service.delete(db, user)
     forget_cookie(response)

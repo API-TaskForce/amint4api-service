@@ -12,17 +12,9 @@ PREFIX = "/api/v1"
 
 # Operations of the contract that are still to be written. This list can only get shorter.
 PENDING = {
-    "listProviders",
-    "listProviderKeys",
-    "saveProviderKey",
-    "deleteProviderKey",
     "listAccessKeys",
     "createAccessKey",
     "revokeAccessKey",
-    "createExtraction",
-    "listExtractions",
-    "getExtraction",
-    "cancelExtraction",
 }
 
 

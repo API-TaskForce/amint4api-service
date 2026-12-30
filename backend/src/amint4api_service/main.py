@@ -3,11 +3,13 @@
 from fastapi import FastAPI
 
 from . import __version__, errors, security, service
+from .accounts import provider_keys
 from .accounts import routes as accounts
 from .admin import moderation
 from .admin import routes as admin
 from .body_limit import BodyLimit
 from .catalogue import collections, datasheets, profiles
+from .extractions import routes as extractions
 from .settings import get_settings
 
 API = "/api/v1"
@@ -27,6 +29,15 @@ def create_app() -> FastAPI:
     errors.install(app)
     app.add_middleware(BodyLimit)
     app.middleware("http")(security.same_origin)
-    for router in (service.router, accounts.auth, accounts.me, *CATALOGUE, admin.router, moderation.router):
+    for router in (
+        service.router,
+        accounts.auth,
+        accounts.me,
+        provider_keys.router,
+        extractions.router,
+        *CATALOGUE,
+        admin.router,
+        moderation.router,
+    ):
         app.include_router(router, prefix=API)
     return app

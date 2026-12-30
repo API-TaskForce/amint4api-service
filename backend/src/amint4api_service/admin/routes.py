@@ -12,10 +12,13 @@ from ..accounts import service as accounts
 from ..accounts.schemas import Password, Username
 from ..db import Db
 from ..errors import NotFound, responses
+from ..extractions.budget import total_usage, usage_of
+from ..extractions.service import cancel_all
 from ..models import User
 from ..schemas import Input, Limit, Offset, Page, Schema, Search
 from ..security import Admin, close_sessions, hash_password
 from ..service import ServiceSettingsOut, ServiceSettingsUpdate, Usd, current_settings
+from ..settings import get_settings
 
 router = APIRouter(prefix="/admin", tags=["Administration"])
 
@@ -28,8 +31,8 @@ class AdminUser(Schema):
     active: bool
     sponsored: bool
     budget_usd: float
-    spent_usd: float = 0
-    reserved_usd: float = 0
+    spent_usd: float
+    reserved_usd: float
     created_at: datetime
 
 
@@ -50,6 +53,15 @@ class AdminUserUpdate(Input):
     sponsored: bool = None
     budget_usd: Usd = None
     password: Password = None
+
+
+def _out(db: Db, users: list[User]) -> list[AdminUser]:
+    used = usage_of(db, users)
+    own = [n for n in AdminUser.model_fields if n not in ("spent_usd", "reserved_usd")]
+    return [
+        AdminUser(**{n: getattr(u, n) for n in own}, spent_usd=used[u.id].spent, reserved_usd=used[u.id].reserved)
+        for u in users
+    ]
 
 
 def _user(db: Db, user_id: uuid.UUID) -> User:
@@ -76,8 +88,8 @@ def list_users(
     if q:
         query = query.where(or_(User.username.icontains(q, autoescape=True), User.email.icontains(q, autoescape=True)))
     total = db.scalar(select(func.count()).select_from(query.subquery()))
-    users = db.scalars(query.order_by(func.lower(User.username)).limit(limit).offset(offset))
-    return Page(items=[AdminUser.model_validate(u) for u in users], total=total)
+    users = db.scalars(query.order_by(func.lower(User.username)).limit(limit).offset(offset)).all()
+    return Page(items=_out(db, users), total=total)
 
 
 @router.post(
@@ -91,7 +103,7 @@ def create_user(data: AdminUserInput, admin: Admin, db: Db) -> AdminUser:
     fields = data.model_dump(exclude={"password"})
     user = accounts.save(db, User(**fields, password_hash=hash_password(data.password.get_secret_value())))
     db.refresh(user)
-    return AdminUser.model_validate(user)
+    return _out(db, [user])[0]
 
 
 @router.patch(
@@ -107,11 +119,15 @@ def update_user(userId: uuid.UUID, data: AdminUserUpdate, admin: Admin, db: Db) 
         accounts.keep_an_admin(db, user)
     for field, value in changes.items():
         setattr(user, field, value)
+    if not user.active:
+        cancel_all(db, user)
+    elif not user.sponsored:
+        cancel_all(db, user, paid_by="service")
     if data.password is not None:
         user.password_hash = hash_password(data.password.get_secret_value())
     if data.password is not None or not user.active:
         close_sessions(db, user)
-    return AdminUser.model_validate(accounts.save(db, user))
+    return _out(db, [accounts.save(db, user)])[0]
 
 
 @router.delete(
@@ -123,15 +139,18 @@ def update_user(userId: uuid.UUID, data: AdminUserUpdate, admin: Admin, db: Db) 
 )
 def delete_user(userId: uuid.UUID, admin: Admin, db: Db) -> None:
     user = _user(db, userId)
-    accounts.keep_an_admin(db, user)
-    db.delete(user)
+    accounts.delete(db, user)
 
 
 def _settings(db: Db) -> ServiceSettingsOut:
-    # The key of the service and its spending come in phase 6.
-    row = current_settings(db)
+    row, used = current_settings(db), total_usage(db)
     fields = {c.key: getattr(row, c.key) for c in row.__table__.columns if c.key != "id"}
-    return ServiceSettingsOut(**fields, service_key_configured=False, spent_usd=0, reserved_usd=0)
+    return ServiceSettingsOut(
+        **fields,
+        service_key_configured=bool(get_settings().service_key),
+        spent_usd=used.spent,
+        reserved_usd=used.reserved,
+    )
 
 
 @router.get(

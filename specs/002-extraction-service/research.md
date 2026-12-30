@@ -16,6 +16,9 @@
   freed at the end.
 - The provider key goes to the process through its input, never in its arguments or environment, where other
   processes could read it.
+- The pipeline tells its cost only at the end of each stage, and one can last ten minutes. The process adds the cost of each
+  request to its messages, so that the cost is known if it has to be killed.
+- If the worker dies, its processes notice it and stop before their next request.
 - **Restart**: the worker leaves a sign of life in each extraction. The ones without it are marked as
   interrupted. They are not repeated, because that costs money.
 - The working folder is deleted after storing the result. If the extraction fails, it is kept for 7 days.

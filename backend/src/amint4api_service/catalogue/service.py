@@ -136,12 +136,15 @@ def datasheet(db: Session, id: uuid.UUID, viewer: User | None) -> DatasheetOut:
     )
 
 
+def next_number(db: Session, item: Datasheet) -> int:
+    """`item` must be locked or new, so that two versions do not take the same number."""
+    return (db.scalar(select(func.max(Version.number)).where(Version.datasheet_id == item.id)) or 0) + 1
+
+
 def add_uploaded_version(db: Session, item: Datasheet, text: str, parsed: acm2yaml.Parsed) -> Version:
-    """`item` must be locked or new, so that two uploads do not take the same number."""
-    last = db.scalar(select(func.max(Version.number)).where(Version.datasheet_id == item.id)) or 0
     version = Version(
         datasheet_id=item.id,
-        number=last + 1,
+        number=next_number(db, item),
         origin="uploaded",
         yaml=text,
         warnings=parsed.warnings,

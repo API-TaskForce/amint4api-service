@@ -9,6 +9,8 @@ x-service: &service
     A4A_DATABASE_URL: postgresql+psycopg://amint4api:amint4api@db:5432/amint4api
     A4A_SECRET_KEY: ZGV2ZWxvcG1lbnQtb25seS1zZWNyZXQta2V5LTMyLWI=
     A4A_COOKIE_SECURE: "false"
+    # For the sponsored accounts. It comes from the file .env, that is not in the repository. Optional.
+    A4A_SERVICE_ANTHROPIC_KEY: ${A4A_SERVICE_ANTHROPIC_KEY:-}
 
 services:
   db:
@@ -40,6 +42,15 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  worker:
+    <<: *service
+    command: ["amint4api-service", "worker"]
+    init: true # it collects the processes of the browser
+    shm_size: 1gb # the browser needs more than the 64 MB by default
+    stop_grace_period: 30s # to finish the requests in progress, that are paid
+    depends_on:
+      migrate: { condition: service_completed_successfully }
 
 volumes:
   db:

@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    LargeBinary,
     MetaData,
     Numeric,
     String,
@@ -125,6 +126,9 @@ class Version(Row):
     currency: Mapped[str | None]
     plan_count: Mapped[int] = mapped_column(default=0)
     produced_by: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # package, base_version and model
+    extraction_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("extraction.id", ondelete="SET NULL"), unique=True
+    )
 
 
 class Fact(Row):
@@ -156,3 +160,44 @@ class CollectionDatasheet(Base):
         ForeignKey("datasheet.id", ondelete="CASCADE"), primary_key=True, index=True
     )
     added_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ProviderKey(Row):
+    """Key of the model provider of a user. Encrypted: see encryption.py."""
+
+    __tablename__ = "provider_key"
+    __table_args__ = (UniqueConstraint("user_id", "provider"),)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"))
+    provider: Mapped[str]
+    ciphertext: Mapped[bytes] = mapped_column(LargeBinary)
+    last4: Mapped[str] = mapped_column(String(4))
+    checked_at: Mapped[datetime]
+
+
+class Extraction(Row):
+    __tablename__ = "extraction"
+    __table_args__ = (
+        CheckConstraint(
+            "state in ('waiting', 'running', 'completed', 'failed', 'cancelled', 'interrupted')", name="state"
+        ),
+        CheckConstraint("paid_by in ('own_key', 'service')", name="paid_by"),
+        Index("ix_extraction_state_created_at", "state", "created_at"),
+    )
+    # Without user if the account was deleted: the money that the service paid still counts.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("app_user.id", ondelete="SET NULL"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    url: Mapped[str]
+    domains: Mapped[list[str] | None] = mapped_column(JSONB(none_as_null=True))
+    datasheet_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("datasheet.id", ondelete="SET NULL"), index=True)
+    paid_by: Mapped[str]
+    limit_usd: Mapped[Decimal]
+    cost_usd: Mapped[Decimal] = mapped_column(default=Decimal(0))
+    state: Mapped[str] = mapped_column(default="waiting")
+    stage: Mapped[str | None]
+    error_code: Mapped[str | None]
+    error_message: Mapped[str | None]
+    failures: Mapped[list[dict]] = mapped_column(JSONB, default=list)
+    cancel_requested_at: Mapped[datetime | None]
+    started_at: Mapped[datetime | None]
+    heartbeat_at: Mapped[datetime | None]
+    finished_at: Mapped[datetime | None]

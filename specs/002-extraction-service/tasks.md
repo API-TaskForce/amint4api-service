@@ -67,11 +67,11 @@ Stories follow the order of the plan and not their number: the public catalogue 
 
 ## Phase 5: Extraction (US1)
 
-- [ ] T021 Table `extraction` and link with `version`
-- [ ] T022 [US1] Ask for, list, see and cancel extractions. A repeated request returns the one in progress
-- [ ] T023 [US1] Write `worker.py`: queue, one process per extraction, progress, maximum time and sign of life
-- [ ] T024 [US1] Store the result: Datasheet or new version, facts, failures and cost
-- [ ] T025 [US1] Restart: interrupted extractions and working folders. Add the worker to `compose.yaml`
+- [x] T021 Table `extraction` and link with `version`
+- [x] T022 [US1] Ask for, list, see and cancel extractions. A repeated request returns the one in progress
+- [x] T023 [US1] Write `worker.py`: queue, one process per extraction, progress, maximum time and sign of life
+- [x] T024 [US1] Store the result: Datasheet or new version, facts, failures and cost
+- [x] T025 [US1] Restart: interrupted extractions and working folders. Add the worker to `compose.yaml`
 
 **Checkpoint**: from a name and a URL to a stored Datasheet, with a recorded pipeline.
 
@@ -79,9 +79,9 @@ Stories follow the order of the plan and not their number: the public catalogue 
 
 ## Phase 6: Keys and money (US4, second part)
 
-- [ ] T026 [US4] Provider keys: encrypt, check, replace and delete. List of providers
-- [ ] T027 [US4] Who pays, sponsored accounts, reserve of the budget and total budget, also with requests at the same time
-- [ ] T028 Look for the keys in answers, logs, errors and database
+- [x] T026 [US4] Provider keys: encrypt, check, replace and delete. List of providers
+- [x] T027 [US4] Who pays, sponsored accounts, reserve of the budget and total budget, also with requests at the same time
+- [x] T028 Look for the keys in answers, logs, errors and database
 
 **Checkpoint**: the service can be opened to other people.
 

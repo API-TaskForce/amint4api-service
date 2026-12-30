@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..errors import ApiError
+from ..extractions.service import forget_user
 from ..models import User
 from ..service import current_settings
 
@@ -39,3 +40,9 @@ def keep_an_admin(db: Session, user: User) -> None:
     )
     if not others:
         raise ApiError(409, "last_admin", "There must be at least one active administrator.")
+
+
+def delete(db: Session, user: User) -> None:
+    keep_an_admin(db, user)
+    forget_user(db, user)
+    db.delete(user)

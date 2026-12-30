@@ -1,4 +1,4 @@
-"""Commands of the service: api, migrate and create-admin."""
+"""Commands of the service: api, worker, migrate and create-admin."""
 
 import argparse
 import getpass
@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> None:
     serve = commands.add_parser("api", help="start the API")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8080)
+    commands.add_parser("worker", help="run the extractions")
     commands.add_parser("migrate", help="create or update the tables")
     admin = commands.add_parser("create-admin", help="create an administrator")
     admin.add_argument("--username", required=True)
@@ -64,6 +65,10 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.command == "api":
         api(args.host, args.port)
+    elif args.command == "worker":
+        from .worker import run
+
+        run()
     elif args.command == "migrate":
         migrate()
     else:
