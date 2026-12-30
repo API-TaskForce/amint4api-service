@@ -254,6 +254,8 @@ User 1--0..1 Provider key          User 1--* Access key
   organisations, and here the owner is always a user. SPHERE allows one collection per pricing, and here a
   Datasheet can be in several. SPHERE does not accept ACM2YAML today.
 - The email is not verified and there is no recovery by email at first: the administrator resets passwords.
+- An extraction can take 20 minutes and cost 0.90 USD in an API with much documentation (IPGeolocation.io), or
+  0.25 USD in a small one (Geocodify). The limits by default must let the first one finish.
 - Small use: tens of users and few extractions at once, on one server.
 - The key of the service belongs to its own workspace at Anthropic, with a monthly limit there. It is a second
   barrier, outside the service.

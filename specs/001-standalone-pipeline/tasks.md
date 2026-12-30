@@ -110,13 +110,15 @@ changes.
 ## Phase 5: Release
 
 - [x] T024 Follow `quickstart.md` from start to end, without the paid step
-- [ ] T025 **APPROVAL** Real extraction of an API outside the experiment, from a clean installation, with
+- [x] T025 **APPROVAL** Real extraction of an API outside the experiment, from a clean installation, with
   a limit of 1 USD. Write down its cost, duration and result
-- [ ] T026 Look for the API key in every file written by T007 and T025
-- [ ] T027 Update `README.md`, `CHANGELOG.md` and `docs/architecture.md` (new decision), and set version
+  - Done on 2026-12-30 with IPGeolocation.io: 0.894 USD, 20 minutes, 295 calls without errors, 82 pages,
+    297 facts, 19 conflicts, valid Datasheet. The price, quota and overage of the six plans with a published
+    price are those of the pricing page. The endpoints were not checked one by one
+- [x] T026 Look for the API key in every file written by T007 and T025: it is in none
+- [x] T027 Update `README.md`, `CHANGELOG.md` and `docs/architecture.md` (new decision), and set version
   `2.6.1`
-  - Written. The version is still `2.6.1.dev0`: it changes after T025
-- [ ] T028 Open the pull request in `AMINT4API`, linked to the one of the specification. Daniel reviews it
+- [x] T028 Open the pull request in `AMINT4API`, linked to the one of the specification. Daniel reviews it
   and creates the tag `v2.6.1` and its release, with the wheel attached. Installing from the repository
   would also download the experiment
 
