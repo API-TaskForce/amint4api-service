@@ -73,7 +73,9 @@ Rationale: the mean F1 of v2.6.0 on the evaluation APIs is 0.64.
 - Work happens in branches and reaches `main` through a pull request.
 - Specification 002 sets up continuous integration before any other code of the service. From then
   on, each pull request runs the tests, the style checks and the build of the existing images.
-- Once the images exist, each merge to `main` publishes them and, when a server exists, deploys them.
+- Once the images exist, each merge to `main` publishes them for testing. It does not deploy them.
+- Only a `vX.Y.Z` tag, created by Daniel, is deployed. The deployed service is the one the reviewers of
+  the paper use, so it changes only when he decides it.
 - Each `vX.Y.Z` tag publishes images that are never overwritten. The images for the reviewers of the
   paper are one of these releases and are cited by digest.
 - Commits follow Conventional Commits.
@@ -90,4 +92,4 @@ Rationale: the mean F1 of v2.6.0 on the evaluation APIs is 0.64.
   clarifies the text.
 - Each plan MUST check its compliance with these principles and justify any exception.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30
+**Version**: 1.1.0 | **Ratified**: 2026-12-30 | **Last Amended**: 2026-12-30
