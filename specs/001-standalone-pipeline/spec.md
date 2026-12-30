@@ -89,6 +89,8 @@ that it stops and says why.
 - **Page not reachable, or it blocks automated access**: the extraction ends with an error that
   identifies the page, unless other sources were found.
 - **No useful sources found**: it ends with a clear error, not with an empty Datasheet.
+- **Some requests to the model fail**: the extraction goes on, as in v2.6.0, but the result is marked
+  as incomplete and lists what could not be read.
 - **Datasheet still invalid after the corrections**: it is returned, marked as invalid, with its
   errors.
 - **URL that is not HTTP(S), or that leads to a private or internal address, directly or through a
@@ -110,7 +112,8 @@ that it stops and says why.
   control history.
 - **FR-004**: It MUST write only inside the working folder of each extraction.
 - **FR-005**: It MUST return the Datasheet, the validation result, the conflicts, the facts with
-  their quote and source URL, the cost and the duration.
+  their quote and source URL, the failed requests and
+  pages, the cost and the duration.
 - **FR-006**: It MUST NOT change the prompts, output schemas, model or extraction settings of v2.6.0.
 - **FR-007**: It MUST record the packaged version, the pipeline version it comes from and the model.
 - **FR-008**: It MUST report each change of stage and the cost so far.
