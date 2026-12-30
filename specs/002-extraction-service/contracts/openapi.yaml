@@ -47,6 +47,20 @@ paths:
                     enum:
                     - ok
                     - degraded
+        '503':
+          description: The database does not answer
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                    - degraded
   /info:
     get:
       operationId: getInfo
@@ -203,6 +217,8 @@ paths:
           description: Done
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /me/provider-keys:
     get:
       operationId: listProviderKeys
@@ -267,6 +283,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /me/access-keys:
     get:
       operationId: listAccessKeys
@@ -328,6 +346,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /extractions:
     post:
       operationId: createExtraction
@@ -384,6 +404,8 @@ paths:
                     type: integer
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /extractions/{extractionId}:
     get:
       operationId: getExtraction
@@ -403,6 +425,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /extractions/{extractionId}/cancel:
     post:
       operationId: cancelExtraction
@@ -424,6 +448,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /datasheets:
     get:
       operationId: listDatasheets
@@ -460,6 +486,8 @@ paths:
                       $ref: '#/components/schemas/DatasheetSummary'
                   total:
                     type: integer
+        '422':
+          $ref: '#/components/responses/Invalid'
     post:
       operationId: uploadDatasheet
       summary: Upload a Datasheet
@@ -508,6 +536,8 @@ paths:
                 $ref: '#/components/schemas/Datasheet'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
     patch:
       operationId: updateDatasheet
       summary: Rename, publish or make private
@@ -550,6 +580,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /datasheets/{datasheetId}/versions:
     post:
       operationId: uploadVersion
@@ -606,6 +638,8 @@ paths:
                 $ref: '#/components/schemas/Version'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /datasheets/{datasheetId}/versions/{number}/yaml:
     get:
       operationId: downloadVersion
@@ -628,6 +662,8 @@ paths:
                 type: string
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /datasheets/{datasheetId}/versions/{number}/facts:
     get:
       operationId: listFacts
@@ -652,6 +688,8 @@ paths:
                   $ref: '#/components/schemas/Fact'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /collections:
     get:
       operationId: listCollections
@@ -685,6 +723,8 @@ paths:
                       $ref: '#/components/schemas/CollectionSummary'
                   total:
                     type: integer
+        '422':
+          $ref: '#/components/responses/Invalid'
     post:
       operationId: createCollection
       summary: Create a collection
@@ -731,6 +771,8 @@ paths:
                 $ref: '#/components/schemas/Collection'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
     patch:
       operationId: updateCollection
       summary: Rename, describe, publish or make private
@@ -773,6 +815,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /collections/{collectionId}/datasheets/{datasheetId}:
     put:
       operationId: addToCollection
@@ -789,6 +833,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
     delete:
       operationId: removeFromCollection
       summary: Take a Datasheet out. It is not deleted
@@ -804,6 +850,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /collections/{collectionId}/download:
     get:
       operationId: downloadCollection
@@ -826,6 +874,8 @@ paths:
                 format: binary
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /users/{username}:
     get:
       operationId: getProfile
@@ -848,6 +898,8 @@ paths:
                 $ref: '#/components/schemas/Profile'
         '404':
           $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /admin/users:
     get:
       operationId: adminListUsers
@@ -879,6 +931,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/Invalid'
     post:
       operationId: adminCreateUser
       summary: Create an account
@@ -954,6 +1008,8 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Invalid'
   /admin/settings:
     get:
       operationId: adminGetSettings
