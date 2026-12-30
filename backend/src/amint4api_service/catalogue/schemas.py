@@ -8,6 +8,7 @@ from ..schemas import Input, Name, Schema, Visibility
 
 Origin = Literal["generated", "uploaded", "reference"]
 Description = Annotated[str, Field(max_length=2000)]
+Icon = Literal["folder", "mail", "search", "weather", "map", "chat", "payment", "image", "audio", "code", "data", "ai"]
 
 
 class DatasheetSummary(Schema):
@@ -20,6 +21,12 @@ class DatasheetSummary(Schema):
     latest_version: int
     currency: str | None
     plan_count: int
+    endpoint_count: int
+    conflict_count: int
+    min_price: float | None
+    max_price: float | None
+    cost_usd: float | None
+    icon: Icon | None
     updated_at: dt.datetime
 
 
@@ -29,6 +36,7 @@ class VersionSummary(Schema):
     valid: bool
     incomplete: bool
     datasheet_date: dt.date | None
+    cost_usd: float | None
     created_at: dt.datetime
 
 
@@ -69,6 +77,7 @@ class VersionOut(VersionSummary):
     errors: list[str]
     warnings: list[str]
     conflicts: list[FactOut]
+    evidence: dict[str, list[str]]
     produced_by: ProducedBy | None
 
 
@@ -92,7 +101,9 @@ class CollectionSummary(Schema):
     description: str | None
     owner: str
     visibility: Visibility
+    icon: Icon
     datasheet_count: int
+    datasheet_names: list[str]
     updated_at: dt.datetime
 
 
@@ -103,12 +114,14 @@ class CollectionOut(CollectionSummary):
 class CollectionInput(Input):
     name: Name
     description: Description = None
+    icon: Icon = "folder"
     visibility: Visibility = "private"
 
 
 class CollectionUpdate(Input):
     name: Name = None
     description: Description = None
+    icon: Icon = None
     visibility: Visibility = None
 
 

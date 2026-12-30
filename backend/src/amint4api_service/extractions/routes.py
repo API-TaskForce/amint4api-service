@@ -5,6 +5,7 @@ from amint4api.api import _api as check_input  # the same rules as the pipeline,
 from fastapi import APIRouter
 from sqlalchemy import func, select
 
+from ..catalogue.service import check_space
 from ..db import Db
 from ..errors import ApiError, responses
 from ..models import Datasheet, Extraction
@@ -23,7 +24,7 @@ router = APIRouter(prefix="/extractions", tags=["Extractions"])
     operation_id="createExtraction",
     summary="Ask for the Datasheet of an API",
     status_code=202,
-    responses=responses(401, 402, 404, 422),
+    responses=responses(401, 402, 404, 409, 422),
 )
 def create_extraction(data: ExtractionRequest, user: CurrentUser, db: Db) -> ExtractionOut:
     """If the same extraction is already waiting or running, it is returned instead of a new one."""
@@ -37,6 +38,8 @@ def create_extraction(data: ExtractionRequest, user: CurrentUser, db: Db) -> Ext
     if item is None:
         if data.datasheet_id is not None:
             get_own_content(db, Datasheet, data.datasheet_id, user)
+        else:
+            check_space(db, user)
         paid_by = service.choose_who_pays(db, user, data.pay_with)
         if paid_by == "service":
             service.check_budget(db, user, settings)

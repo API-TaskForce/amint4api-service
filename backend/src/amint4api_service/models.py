@@ -95,6 +95,7 @@ class ServiceSettings(Base):
     extraction_limit_usd: Mapped[Decimal] = mapped_column(server_default=text("1.5"))
     extraction_max_minutes: Mapped[int] = mapped_column(server_default=text("45"))
     concurrent_extractions: Mapped[int] = mapped_column(server_default=text("1"))
+    max_datasheets_per_user: Mapped[int] = mapped_column(server_default=text("200"))
 
 
 class Owned(Row):
@@ -137,6 +138,15 @@ class Version(Row):
     currency: Mapped[str | None]
     plan_count: Mapped[int] = mapped_column(default=0)
     produced_by: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # package, base_version and model
+    # For the lists. Null in the versions saved before 0.2.0, until `migrate` calculates them.
+    endpoint_count: Mapped[int | None]
+    conflict_count: Mapped[int | None]
+    min_price: Mapped[float | None]
+    max_price: Mapped[float | None]
+    # What making it costs, with its search of pages. Null if it is not known, or if it was not extracted.
+    cost_usd: Mapped[Decimal | None]
+    # Facts of each value. Only if the text does not have them (see store.py): if not, they are read from it.
+    evidence: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     extraction_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("extraction.id", ondelete="SET NULL"), unique=True
     )
@@ -159,6 +169,7 @@ class Collection(Owned):
         CheckConstraint("visibility in ('private', 'public')", name="visibility"),
     )
     description: Mapped[str | None]
+    icon: Mapped[str] = mapped_column(server_default="folder")
     owner: Mapped[User] = relationship()
 
 
@@ -205,6 +216,7 @@ class Extraction(Row):
     cost_usd: Mapped[Decimal] = mapped_column(default=Decimal(0))
     state: Mapped[str] = mapped_column(default="waiting")
     stage: Mapped[str | None]
+    activity: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # only while it runs: see activity.py
     error_code: Mapped[str | None]
     error_message: Mapped[str | None]
     failures: Mapped[list[dict]] = mapped_column(JSONB, default=list)

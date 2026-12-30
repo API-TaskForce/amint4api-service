@@ -5,6 +5,7 @@ know is a warning and not an error. The text can come from anybody, so its size 
 """
 
 import datetime as dt
+import math
 import re
 from dataclasses import dataclass, field
 
@@ -33,6 +34,10 @@ class Parsed:
     date: dt.date | None = None
     currency: str | None = None
     plan_count: int = 0
+    endpoint_count: int = 0
+    conflict_count: int = 0
+    min_price: float | None = None
+    max_price: float | None = None
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -129,6 +134,7 @@ class _Check:
             "rate": self.limit_block("max_power"),
         }
         self.plans()
+        self.numbers()
         for block in document.keys() - BLOCKS:
             self.result.warnings.append(f"unknown block {_show(block)}")
         self.result.warnings.sort()
@@ -226,6 +232,17 @@ class _Check:
             for path, endpoint in (endpoints or {}).items():
                 self.endpoint(f"{where}, endpoint {_show(path)}", endpoint)
 
+    def numbers(self) -> None:
+        """What the cards of the lists show."""
+        plans = [p for p in self.block("plans").values() if isinstance(p, dict)]
+        endpoints = [p["endpoints"] for p in plans if isinstance(p.get("endpoints"), dict)]
+        prices = [p["price"] for p in plans if _is_number(p.get("price")) and math.isfinite(p["price"])]
+        conflicts = self.document.get("conflicts")
+        self.result.endpoint_count = len({path for paths in endpoints for path in paths})
+        self.result.conflict_count = len(conflicts) if isinstance(conflicts, (list, dict)) else 0
+        if prices:
+            self.result.min_price, self.result.max_price = min(prices), max(prices)
+
     def endpoint(self, where: str, endpoint) -> None:
         if endpoint is None:
             return
@@ -241,3 +258,51 @@ class _Check:
         for alias, inside in endpoint.items():
             if alias not in ("quota", "rate", "workload") and isinstance(inside, dict):
                 self.references(f"{where}, {_show(alias)}", inside)
+
+
+# ---------------------------------------------------------------- evidence
+
+_CODE = re.compile(r"\bF\d{3,}\b")
+
+
+def _pointer(*path) -> str:
+    """JSON Pointer (RFC 6901)."""
+    return "".join("/" + str(p).replace("~", "~0").replace("/", "~1") for p in path)
+
+
+def evidence(text: str) -> dict[str, list[str]]:
+    """The facts behind each value of a generated Datasheet, by the place of the value. The pipeline writes them in
+    the comments of its lines."""
+    try:
+        _measure(text)
+        root = yaml.compose(text, Loader=_Loader)
+    except (yaml.YAMLError, ValueError):
+        return {}
+    lines, found = text.splitlines(), {}
+
+    def children(node):
+        pairs = node.value if isinstance(node, yaml.MappingNode) else []
+        return [(k.value, k, v) for k, v in pairs if isinstance(k, yaml.ScalarNode)]
+
+    def add(path, key, value) -> None:
+        first, end = key.start_mark.line, value.end_mark
+        # A block ends where the next one starts, so that line is not of this one.
+        last = end.line if end.line > first and end.column <= key.start_mark.column else end.line + 1
+        codes = _CODE.findall("\n".join(lines[first:last]))
+        if codes:
+            found[_pointer(*path)] = list(dict.fromkeys(codes))
+
+    for block, _, content in children(root):
+        if block in ("capacity", "max_power"):
+            for name, key, value in children(content):
+                add((block, name), key, value)
+        elif block == "plans":
+            for plan, plan_key, fields in children(content):
+                add(("plans", plan, "price"), plan_key, plan_key)
+                for name, key, value in children(fields):
+                    if name == "endpoints":
+                        for path, k, v in children(value):
+                            add(("plans", plan, "endpoints", path), k, v)
+                    elif name == "price":
+                        add(("plans", plan, "price"), key, value)
+    return found

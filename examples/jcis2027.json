@@ -1,0 +1,30 @@
+[
+  {
+    "name": "JCIS 2027",
+    "icon": "folder",
+    "description": "The APIs of the evaluation of A-MINT4API, with three extractions of each one.",
+    "apis": [
+      "emailit",
+      "geoapify",
+      "geocodeearth",
+      "geocodify",
+      "lettermint",
+      "linkup",
+      "mailersend",
+      "openmeteo",
+      "parallel",
+      "postmark",
+      "searchapi",
+      "sendlayer",
+      "serpapi",
+      "smtp2go",
+      "stormglass",
+      "tavily",
+      "weatherapi",
+      "weatherbit",
+      "websearchapi",
+      "worldweatheronline",
+      "xweather"
+    ]
+  }
+]

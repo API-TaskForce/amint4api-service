@@ -1,9 +1,10 @@
-"""Commands of the service: api, worker, migrate and create-admin."""
+"""Commands of the service: api, worker, migrate, create-admin and import-runs."""
 
 import argparse
 import getpass
 import os
 import sys
+from pathlib import Path
 
 from . import migrations_folder
 from .settings import get_settings
@@ -13,10 +14,16 @@ def migrate() -> None:
     from alembic import command
     from alembic.config import Config
 
+    from .catalogue.service import complete_old_versions
+    from .db import new_session
+
     config = Config()
     config.set_main_option("script_location", migrations_folder())
     config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
     command.upgrade(config, "head")
+    with new_session() as db:
+        complete_old_versions(db)
+        db.commit()
 
 
 def api(host: str, port: int) -> None:
@@ -62,6 +69,12 @@ def main(argv: list[str] | None = None) -> None:
     admin = commands.add_parser("create-admin", help="create an administrator")
     admin.add_argument("--username", required=True)
     admin.add_argument("--email", required=True)
+    runs = commands.add_parser("import-runs", help="put runs of the pipeline in the catalogue of a user")
+    runs.add_argument("folder", type=Path)
+    runs.add_argument("--owner", required=True)
+    runs.add_argument("--pipeline", action="append", default=[], help="only the runs of this version. Can be repeated")
+    runs.add_argument("--collections", type=Path, help="JSON with the collections, such as examples/jcis2027.json")
+    runs.add_argument("--public", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "api":
         api(args.host, args.port)
@@ -69,6 +82,10 @@ def main(argv: list[str] | None = None) -> None:
         from .worker import run
 
         run()
+    elif args.command == "import-runs":
+        from .import_runs import import_runs
+
+        import_runs(args.folder, args.owner, args.collections, args.public, args.pipeline)
     elif args.command == "migrate":
         migrate()
     else:

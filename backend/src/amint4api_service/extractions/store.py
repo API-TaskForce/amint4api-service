@@ -3,11 +3,10 @@
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import acm2yaml
-from ..catalogue.service import next_number
+from ..catalogue.service import free_name, next_number, numbers
 from ..models import Datasheet, Extraction, Fact, Version
 
 STAGES = {
@@ -57,21 +56,11 @@ def finish(
     row.stage = stage or row.stage
     row.state, row.finished_at = state, datetime.now(UTC)
     row.cost_usd = Decimal(str(cost))
+    row.activity = None
     row.error_code = code
     if row.user_id is not None:  # of a deleted account only the money is kept
         row.error_message = clean(message)[:2000] if message else None
         row.failures = list(failed)
-
-
-def _free_name(db: Session, row: Extraction) -> str:
-    """The name that was asked, with a number if the user already has it."""
-    taken = set(db.scalars(select(func.lower(Datasheet.name)).where(Datasheet.owner_id == row.user_id)))
-    name, n = row.name, 1
-    while name.lower() in taken:
-        n += 1
-        end = f" ({n})"
-        name = row.name[: 200 - len(end)] + end
-    return name
 
 
 def save_result(db: Session, row: Extraction, result: dict) -> None:
@@ -85,12 +74,16 @@ def save_result(db: Session, row: Extraction, result: dict) -> None:
     # If the Datasheet was deleted while it was extracted, a new one is created: it is already paid.
     item = db.get(Datasheet, row.datasheet_id, with_for_update=True) if row.datasheet_id else None
     if item is None:
-        item = Datasheet(owner_id=row.user_id, name=_free_name(db, row))
+        item = Datasheet(owner_id=row.user_id, name=free_name(db, row.user_id, row.name))
         db.add(item)
     item.url, item.updated_at = row.url, now
     db.flush()
     row.datasheet_id = item.id
+    add_generated_version(db, item, result, extraction_id=row.id)
 
+
+def add_generated_version(db: Session, item: Datasheet, result: dict, **more) -> Version:
+    """`item` must be locked or new. `result` is the one of the pipeline, as the runner writes it."""
     text = clean(result["datasheet"])
     parsed = acm2yaml.parse(text)  # its header, for the lists. The errors are those of the pipeline
     version = Version(
@@ -104,13 +97,15 @@ def save_result(db: Session, row: Extraction, result: dict) -> None:
         warnings=clean(result["warnings"]),
         datasheet_date=parsed.date,
         currency=parsed.currency,
-        plan_count=parsed.plan_count,
+        **numbers(parsed),
+        cost_usd=None if result["cost_usd"] is None else Decimal(str(result["cost_usd"])),
+        evidence=clean(acm2yaml.evidence(result["annotated"])) if result.get("annotated") else None,
         produced_by={
             "package": result["package_version"],
             "base_version": result["base_version"],
             "model": result["model"],
         },
-        extraction_id=row.id,
+        **more,
     )
     db.add(version)
     db.flush()
@@ -125,3 +120,4 @@ def save_result(db: Session, row: Extraction, result: dict) -> None:
         for f in result["facts"]
     )
     db.flush()
+    return version

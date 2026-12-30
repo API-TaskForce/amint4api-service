@@ -83,6 +83,7 @@ def test_an_extraction_from_start_to_end(ana, visitor, worker):
     assert got["startedAt"] and got["finishedAt"] and got["position"] is None and got["failures"] == []
     datasheet = ana.get(f"/datasheets/{got['datasheetId']}").json()
     assert (datasheet["name"], datasheet["visibility"], datasheet["origin"]) == ("Good", "private", "generated")
+    assert datasheet["costUsd"] == datasheet["versions"][0]["costUsd"] == 0.25
     assert (datasheet["url"], datasheet["currency"], datasheet["planCount"]) == (URL, "USD", 2)
     version = ana.get(f"/datasheets/{got['datasheetId']}/versions/1").json()
     assert version["producedBy"] == {"package": "2.6.1", "baseVersion": "2.6.0", "model": "claude-haiku-5-5"}
@@ -115,6 +116,13 @@ def test_a_datasheet_deleted_meanwhile_does_not_lose_the_result(ana, worker):
     ana.delete(f"/datasheets/{first}")
     got = finish(worker, ana, id)
     assert (got["state"], got["version"]) == ("completed", 1) and got["datasheetId"] != first
+
+
+def test_evidence_that_is_not_in_the_text(ana, worker):
+    got = finish(worker, ana, ask(ana, "Pruned"))
+    version = ana.get(f"/datasheets/{got['datasheetId']}/versions/1").json()
+    assert version["evidence"] == {"/plans/free/price": ["F001"]}
+    assert ana.get(f"/datasheets/{got['datasheetId']}/versions/1/yaml").text == SMALL
 
 
 def test_an_incomplete_and_invalid_one(ana, worker, db):
@@ -167,10 +175,13 @@ def test_progress_and_cancel(ana, worker):
     run(worker, lambda: state(ana, id)["costUsd"] > 0)
     got = state(ana, id)
     assert (got["state"], got["stage"], got["costUsd"]) == ("running", "extraction", 0.1)
+    run(worker, lambda: (state(ana, id)["activity"] or {}).get("done"))
+    page = "https://pigeon.example.com/1"
+    assert state(ana, id)["activity"] == {"action": "find_prices", "url": page, "done": 1, "total": 2, "facts": 2}
     assert ana.post(f"/extractions/{id}/cancel").status_code == 202
     assert ana.post(f"/extractions/{id}/cancel").status_code == 202  # twice is the same
     got = finish(worker, ana, id)
-    assert (got["state"], got["costUsd"], got["error"]) == ("cancelled", 0.1, None)
+    assert (got["state"], got["costUsd"], got["error"], got["activity"]) == ("cancelled", 0.1, None, None)
     assert codes(ana.post(f"/extractions/{id}/cancel")) == (409, "already_finished")
 
 

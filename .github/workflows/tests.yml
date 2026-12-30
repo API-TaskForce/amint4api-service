@@ -30,16 +30,41 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest
 
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - name: The types are the ones of the contract
+        run: npm run contract && git diff --exit-code
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+
   image:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build it and start the service
-        run: docker compose up --build --detach --wait --wait-timeout 300 api worker
+        run: docker compose up --build --detach --wait --wait-timeout 300 web worker
       - run: curl --fail --silent --show-error http://localhost:8080/api/v1/info
       - name: The browser of the pipeline works inside the image
         run: >
           docker compose run --rm --no-deps api python -c
           "from playwright.sync_api import sync_playwright as p; w = p().start(); print(w.chromium.launch().version); w.stop()"
+      - name: Runs for the tests of the web
+        run: |
+          docker compose exec -T -e A4A_ADMIN_PASSWORD=only-for-this-test api amint4api-service create-admin --username jcis2027 --email jcis2027@example.com
+          docker compose run --rm --no-deps -v "$PWD/frontend/e2e/fixtures/runs:/runs:ro" api amint4api-service import-runs /runs --owner jcis2027 --public
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The web in a browser
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium && npm run e2e
       - if: failure()
         run: docker compose logs
