@@ -16,11 +16,12 @@ strange_block: {note: kept}
 `;
 
 /** No automatic error of accessibility, in light and dark mode (SC-005). */
-async function accessible(page: Page) {
+async function accessible(page: Page, part = "html") {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await page.waitForTimeout(250);
     const { violations } = await new AxeBuilder({ page })
+      .include(part)
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ; ")}`)).toEqual([]);
@@ -123,6 +124,7 @@ test("a user has a catalogue, and a visitor only sees what is public", async ({ 
   await page.getByRole("button", { name: "Publish" }).click();
   await expect(page.getByRole("dialog")).toContainText("Everybody will see it");
   await page.getByRole("dialog").getByRole("button", { name: "Publish" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0); // it has a button with the same name
   await expect(page.getByRole("button", { name: "Make private" })).toBeVisible();
   await visitor.reload();
   await expect(visitor.getByRole("link", { name: /Otter Maps/ })).toBeVisible();
@@ -130,6 +132,7 @@ test("a user has a catalogue, and a visitor only sees what is public", async ({ 
 
   await page.getByRole("button", { name: "Make private" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Make private" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Publish" })).toBeVisible();
   await page.goto(`/users/${name}`);
   await expect(page.getByRole("link", { name: /^Otter Maps/ })).toBeVisible();
@@ -201,7 +204,8 @@ test("the bar stays, and no extension can change the colour of its links", async
   await page.mouse.wheel(0, 900);
   await expect(link).toBeInViewport();
   await expect(link).not.toHaveCSS("color", "rgb(255, 255, 255)");
-  await accessible(page);
+  // Only the bar: what it covers a little while the page moves would count as too small.
+  await accessible(page, "header");
 });
 
 test("the login does not send to another site", async ({ page }) => {

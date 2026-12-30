@@ -347,12 +347,12 @@ export function Settings({ me }: { me: Me }) {
       <Strip title="Settings" />
       <div className="wrap grid max-w-240 gap-5 pt-6">
         {me.budget && (
-          <Section id="budget" title="Budget" text="Your account can also use the key of the service.">
-            <p>
-              {dollars(me.budget.availableUsd)} left of {dollars(me.budget.totalUsd)}. Spent:{" "}
-              {dollars(me.budget.spentUsd)}. Reserved by the extractions in progress:{" "}
-              {dollars(me.budget.reservedUsd)}.
-            </p>
+          <Section
+            id="budget"
+            title="Key of the service"
+            text="Your account can also use the key of the service."
+          >
+            <p>Spent: {dollars(me.budget.spentUsd)}.</p>
           </Section>
         )}
         <ProviderKeys />

@@ -93,8 +93,8 @@ A user asks for a Datasheet and follows it to the end.
 
 **Acceptance Scenarios**:
 
-1. **Given** a user who can extract, **When** they write a name and a URL, **Then** before starting they see who pays and the
-   maximum cost.
+1. **Given** a user who can extract, **When** they write a name and a URL, **Then** before starting they see who pays and
+   what most APIs cost. The limits are not shown there: they are in the administration.
 2. **Given** an extraction, **When** it is open, **Then** its place in the queue, stage and cost are updated without
    reloading. Closing the page does not stop it.
 3. **Given** a completed one, **When** it ends, **Then** there is a link to its Datasheet.

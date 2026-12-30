@@ -30,20 +30,10 @@ const HELP: Record<string, string> = {
 
 const isActive = (e: Extraction) => e.state === "waiting" || e.state === "running";
 
-function Payment({
-  me,
-  limit,
-  pay,
-  setPay,
-}: {
-  me: Me;
-  limit: number | undefined;
-  pay: PayWith;
-  setPay: (p: PayWith) => void;
-}) {
+function Payment({ me, pay, setPay }: { me: Me; pay: PayWith; setPay: (p: PayWith) => void }) {
   const text = {
     own_key: "With your Anthropic key",
-    service: `With the key of the service (${dollars(me.budget?.availableUsd ?? 0)} left)`,
+    service: "With the key of the service",
   };
   return (
     <fieldset className="mb-5">
@@ -64,15 +54,12 @@ function Payment({
       ) : (
         <p>{text[pay]}</p>
       )}
-      <p className="soft mt-1">
-        Most APIs cost from $0.25 to $0.90, and the largest ones more than $2.
-        {limit !== undefined && ` It stops at about ${dollars(limit)}.`}
-      </p>
+      <p className="soft mt-1">Most APIs cost from $0.25 to $0.90, and the largest ones more than $2.</p>
     </fieldset>
   );
 }
 
-function Form({ me, limit }: { me: Me; limit: number | undefined }) {
+function Form({ me }: { me: Me }) {
   const asked = useLocation().state as Partial<Input> | null;
   const queries = useQueryClient();
   const [input, setInput] = useState<Input>(() =>
@@ -165,7 +152,7 @@ function Form({ me, limit }: { me: Me; limit: number | undefined }) {
           )}
         </Field>
       </details>
-      <Payment me={me} limit={limit} pay={pay} setPay={setPay} />
+      <Payment me={me} pay={pay} setPay={setPay} />
       <ErrorNote error={start.error} />
       <button type="submit" className="btn btn-go" disabled={start.isPending}>
         Start the extraction
@@ -317,11 +304,7 @@ function Item({ e }: { e: Extraction }) {
           <p className="ms-auto text-end">
             <span className="font-serif text-[2.1rem] leading-none">{dollars(e.costUsd)}</span>
             <span className="soft block">
-              {isActive(e)
-                ? `of about ${dollars(e.limitUsd)}`
-                : e.paidBy === "service"
-                  ? "paid by the service"
-                  : "with your key"}
+              {isActive(e) ? "until now" : e.paidBy === "service" ? "paid by the service" : "with your key"}
             </span>
           </p>
         )}
@@ -377,7 +360,6 @@ export function Extract({ me }: { me: Me }) {
     for (const key of ["me", "datasheets", "datasheets-of", "datasheet"])
       void queries.invalidateQueries({ queryKey: [key] });
   }, [active]);
-  const info = useQuery({ queryKey: ["info"], queryFn: () => data(api.GET("/info")) }).data;
   return (
     <>
       <Strip
@@ -386,7 +368,7 @@ export function Extract({ me }: { me: Me }) {
       />
       <div className="wrap grid gap-6 pt-6 lg:grid-cols-[5fr_6fr]">
         {me.canExtractWith.length ? (
-          <Form me={me} limit={info?.extractionLimitUsd} />
+          <Form me={me} />
         ) : (
           <div className="card self-start p-7">
             <h2 className="mb-3">First, a key</h2>
