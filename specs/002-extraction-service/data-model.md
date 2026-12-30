@@ -32,7 +32,8 @@ Spent and reserved money are calculated from its extractions, not stored.
 | `name` | 1 to 200 characters. Unique per owner, without capitals |
 | `url` | Page of the API. Optional in an uploaded one |
 | `visibility` | `private` (default) or `public` |
-| `hidden_at` | Set by the administrator |
+| `hidden_at` | Set by the administrator. Its owner cannot undo it |
+| `updated_at` | Last change of its name, visibility or versions. The lists are in this order |
 
 ## version
 
@@ -49,11 +50,11 @@ Spent and reserved money are calculated from its extractions, not stored.
 
 ## fact
 
-`version_id`, `code` (`F001`), `kind`, `conflict`, `data` (the fact as `amint4api` gives it, with its evidence).
+`version_id`, `code` (`F001`), `kind`, `conflict` (its sources disagree), `data` (the fact as `amint4api` gives it, with its evidence).
 
 ## collection and collection_datasheet
 
-`owner_id`, `name` (unique per owner), `description`, `visibility`, `hidden_at`. The second table joins a collection and a
+`owner_id`, `name` (unique per owner), `description`, `visibility`, `hidden_at`, `updated_at`. The second table joins a collection and a
 Datasheet of the same owner, once.
 
 ## extraction

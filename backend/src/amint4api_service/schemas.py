@@ -1,6 +1,9 @@
 """Base of the inputs and outputs. The API writes the names in camelCase."""
 
-from pydantic import BaseModel, ConfigDict
+from typing import Annotated, Literal
+
+from fastapi import Query
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints
 from pydantic.alias_generators import to_camel
 
 
@@ -26,3 +29,16 @@ class Problem(Schema):
 class Page[T](Schema):
     items: list[T]
     total: int
+
+
+def _one_line(value: str) -> str:
+    if not value.isprintable():
+        raise ValueError("it must be one line of text")
+    return value
+
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200), AfterValidator(_one_line)]
+Visibility = Literal["private", "public"]
+Search = Annotated[str | None, Query(max_length=200, description="Part of a name, without accents or capitals")]
+Limit = Annotated[int, Query(ge=1, le=100)]
+Offset = Annotated[int, Query(ge=0)]

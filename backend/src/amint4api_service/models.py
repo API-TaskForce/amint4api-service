@@ -1,11 +1,23 @@
 """Tables. See data-model.md of specification 002."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, MetaData, Numeric, String, func, text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    MetaData,
+    Numeric,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 Usd = Numeric(12, 6)
 
@@ -71,3 +83,76 @@ class ServiceSettings(Base):
     extraction_limit_usd: Mapped[Decimal] = mapped_column(server_default=text("1.5"))
     extraction_max_minutes: Mapped[int] = mapped_column(server_default=text("45"))
     concurrent_extractions: Mapped[int] = mapped_column(server_default=text("1"))
+
+
+class Owned(Row):
+    """What a user has in their profile. Who can see it is decided in visibility.py, and only there."""
+
+    __abstract__ = True
+    owner_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_user.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    visibility: Mapped[str] = mapped_column(default="private")
+    hidden_at: Mapped[datetime | None]  # by the administrator
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Datasheet(Owned):
+    __tablename__ = "datasheet"
+    __table_args__ = (
+        Index("uq_datasheet_owner_id_name", "owner_id", func.lower(text("name")), unique=True),
+        CheckConstraint("visibility in ('private', 'public')", name="visibility"),
+    )
+    url: Mapped[str | None]
+    owner: Mapped[User] = relationship()
+
+
+class Version(Row):
+    __tablename__ = "version"
+    __table_args__ = (
+        UniqueConstraint("datasheet_id", "number"),
+        CheckConstraint("origin in ('generated', 'uploaded', 'reference')", name="origin"),
+        CheckConstraint("number > 0", name="number"),
+    )
+    datasheet_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("datasheet.id", ondelete="CASCADE"))
+    number: Mapped[int]
+    origin: Mapped[str]
+    yaml: Mapped[str]
+    valid: Mapped[bool] = mapped_column(default=True)
+    incomplete: Mapped[bool] = mapped_column(default=False)
+    errors: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    warnings: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    datasheet_date: Mapped[date | None]
+    currency: Mapped[str | None]
+    plan_count: Mapped[int] = mapped_column(default=0)
+    produced_by: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # package, base_version and model
+
+
+class Fact(Row):
+    __tablename__ = "fact"
+    __table_args__ = (UniqueConstraint("version_id", "code"),)
+    version_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("version.id", ondelete="CASCADE"))
+    code: Mapped[str]
+    kind: Mapped[str]
+    conflict: Mapped[bool]
+    data: Mapped[dict] = mapped_column(JSONB)  # as the pipeline gives it, with its evidence
+
+
+class Collection(Owned):
+    __tablename__ = "collection"
+    __table_args__ = (
+        Index("uq_collection_owner_id_name", "owner_id", func.lower(text("name")), unique=True),
+        CheckConstraint("visibility in ('private', 'public')", name="visibility"),
+    )
+    description: Mapped[str | None]
+    owner: Mapped[User] = relationship()
+
+
+class CollectionDatasheet(Base):
+    """A Datasheet can be in several collections: it is the same one, and not a copy."""
+
+    __tablename__ = "collection_datasheet"
+    collection_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("collection.id", ondelete="CASCADE"), primary_key=True)
+    datasheet_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasheet.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    added_at: Mapped[datetime] = mapped_column(server_default=func.now())

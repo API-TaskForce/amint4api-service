@@ -4,7 +4,8 @@ Web service that generates API Datasheets (ACM2YAML) from public documentation, 
 [A-MINT4API](https://github.com/API-TaskForce/AMINT4API), and keeps them in a catalogue: public or private, alone or in
 collections.
 
-**Under construction.** What works today: accounts and administration. The plan is in `specs/002-extraction-service/`.
+**Under construction.** What works today: accounts, catalogue (upload, versions, collections, public or private),
+exploring and administration. Extractions are next. The plan is in `specs/002-extraction-service/`.
 
 ## Try it
 

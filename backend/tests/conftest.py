@@ -39,9 +39,12 @@ def empty_database():
 @pytest.fixture(scope="session")
 def app(empty_database):
     os.environ |= {"A4A_DATABASE_URL": empty_database(), "A4A_SECRET_KEY": base64.b64encode(os.urandom(32)).decode()}
-    from amint4api_service import cli
+    from argon2 import PasswordHasher
+
+    from amint4api_service import cli, security
     from amint4api_service.main import create_app
 
+    security._hasher = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)  # weak, and so the tests are fast
     cli.migrate()
     return create_app()
 

@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter
 from pydantic import EmailStr
 from sqlalchemy import func, or_, select
 
@@ -13,7 +13,7 @@ from ..accounts.schemas import Password, Username
 from ..db import Db
 from ..errors import NotFound, responses
 from ..models import User
-from ..schemas import Input, Page, Schema
+from ..schemas import Input, Limit, Offset, Page, Schema, Search
 from ..security import Admin, close_sessions, hash_password
 from ..service import ServiceSettingsOut, ServiceSettingsUpdate, Usd, current_settings
 
@@ -68,9 +68,9 @@ def _user(db: Db, user_id: uuid.UUID) -> User:
 def list_users(
     admin: Admin,
     db: Db,
-    q: Annotated[str | None, Query(max_length=200)] = None,
-    limit: Annotated[int, Query(ge=1, le=100)] = 20,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    q: Search = None,
+    limit: Limit = 20,
+    offset: Offset = 0,
 ) -> Page[AdminUser]:
     query = select(User)
     if q:

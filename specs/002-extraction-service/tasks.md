@@ -44,12 +44,12 @@ Stories follow the order of the plan and not their number: the public catalogue 
 
 ## Phase 3: Catalogue (US2)
 
-- [ ] T013 Tables `datasheet`, `version`, `fact`, `collection` and `collection_datasheet`
-- [ ] T014 [US2] Write `acm2yaml.py` and its limits. Check it with the 86 Datasheets of the experiment
-- [ ] T015 [US2] Write `visibility.py`, with the test that goes through every operation as visitor, other user, owner and
+- [x] T013 Tables `datasheet`, `version`, `fact`, `collection` and `collection_datasheet`
+- [x] T014 [US2] Write `acm2yaml.py` and its limits. Check it with the 86 Datasheets of the experiment
+- [x] T015 [US2] Write `visibility.py`, with the test that goes through every operation as visitor, other user, owner and
   administrator
-- [ ] T016 [US2] Upload, versions, rename, publish and delete Datasheets
-- [ ] T017 [US2] Collections: create, change, delete, add and take out
+- [x] T016 [US2] Upload, versions, rename, publish and delete Datasheets
+- [x] T017 [US2] Collections: create, change, delete, add and take out
 
 **Checkpoint**: a user has a catalogue, without any extraction.
 
@@ -57,9 +57,9 @@ Stories follow the order of the plan and not their number: the public catalogue 
 
 ## Phase 4: Explore (US3)
 
-- [ ] T018 [US3] Public lists of Datasheets and collections, with search, filters and pages
-- [ ] T019 [US3] Public profile, download of a version, of its facts and of a collection
-- [ ] T020 [US3] Hide public content and mark references (administrator)
+- [x] T018 [US3] Public lists of Datasheets and collections, with search, filters and pages
+- [x] T019 [US3] Public profile, download of a version, of its facts and of a collection
+- [x] T020 [US3] Hide public content and mark references (administrator)
 
 **Checkpoint**: the dataset of the paper could already be shown.
 

@@ -6,6 +6,7 @@ from http import HTTPStatus
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException
 
 from .schemas import Problem
@@ -25,7 +26,7 @@ class NotFound(ApiError):
     """Also for what the caller cannot see: nothing must say that it exists."""
 
     def __init__(self):
-        super().__init__(404, "not_found", "It does not exist, or you cannot see it.")
+        super().__init__(404, "not_found", "It does not exist, or you do not have access to it.")
 
 
 DESCRIPTIONS = {
@@ -67,10 +68,16 @@ def install(app: FastAPI) -> None:
 
     @app.exception_handler(HTTPException)
     def _http(request: Request, exc: HTTPException) -> JSONResponse:
-        code = HTTPStatus(exc.status_code).name.lower()
+        code = "too_large" if exc.status_code == 413 else HTTPStatus(exc.status_code).name.lower()
         response = problem(exc.status_code, code, str(exc.detail))
         response.headers.update(exc.headers or {})
         return response
+
+    @app.exception_handler(DataError)
+    def _not_storable(request: Request, exc: DataError) -> JSONResponse:
+        # A null character in a text, or a number that is too large for PostgreSQL.
+        log.warning("Value refused by the database in %s %s", request.method, request.url.path)
+        return problem(422, "invalid_input", "The input has a character or a number that is not valid.")
 
     @app.exception_handler(Exception)
     def _fault(request: Request, exc: Exception) -> JSONResponse:
