@@ -22,9 +22,9 @@ changes.
 
 ## Phase 1: Setup
 
-- [ ] T001 Clone the repository in `C:\repos\AMINT4API` without `evaluation/snapshots` and
+- [x] T001 Clone the repository in `C:\repos\AMINT4API` without `evaluation/snapshots` and
   `evaluation/runs`, and create the branch from `v2.6.0`
-- [ ] T002 Add `constraints.txt` with the versions of research R9 and check that the 88 tests pass
+- [x] T002 Add `constraints.txt` with the versions of research R9 and check that the 88 tests pass
 - [ ] T003 Add `.github/workflows/tests.yml`: tests on Linux and Windows with the constraints
 
 **Checkpoint**: the unmodified v2.6.0 passes its tests in GitHub Actions.
@@ -37,11 +37,11 @@ changes.
 
 **Independent Test**: it passes on v2.6.0 and fails if one character of a prompt changes.
 
-- [ ] T004 [US2] Write the recorder and the replayer in `tests/equivalence/recording.py`: model client,
+- [x] T004 [US2] Write the recorder and the replayer in `tests/equivalence/recording.py`: model client,
   page download, browser and date (research R6). Known secrets are never stored
-- [ ] T005 [US2] Write a synthetic case in `tests/equivalence/cases/synthetic/`, with invented pages and
+- [x] T005 [US2] Write a synthetic case in `tests/equivalence/cases/synthetic/`, with invented pages and
   answers, that covers a JSON repair, a failed call, a conflict and a corrected Datasheet
-- [ ] T006 [US2] Write `tests/equivalence/test_equivalence.py`: same requests, same files and same
+- [x] T006 [US2] Write `tests/equivalence/test_equivalence.py`: same requests, same files and same
   Datasheet. Check that it fails when a prompt changes
 - [ ] T007 [US2] **APPROVAL** Record Geocodify with the unmodified v2.6.0 in
   `tests/equivalence/cases/geocodify/`, and write down its cost and date
